@@ -3482,19 +3482,13 @@ window.GAME = {
     { id: 'K', name: 'Kapitel 1 · Kosten in der kurzen Frist', short: 'Kap. 1 Kurze Frist', color: '#ea580c', icon: '🍣' },
     { id: 'L', name: 'Kapitel 2 · Lange Frist und vollständige Konkurrenz', short: 'Kap. 2 Lange Frist', color: '#7c3aed', icon: '🎾' }
   ],
-  config: { tasksPerStage: 3, bossMinutes: 4, gameMinutes: 35, showSolutions: false, topicPrefix: 'ken-vwl-kostentheorie-teil1-2026' },
+  config: { tasksPerStage: 3, bossMinutes: 3, taskMinutes: 1, gameMinutes: 35, showSolutions: false, topicPrefix: 'ken-vwl-kostentheorie-teil1-2026' },
   accounts: [], posts: []
 };
 
 (function () {
   const P = window.GAME.posts, r2 = x => Math.round(x * 100) / 100;
   const geld = x => 'CHF ' + (Number.isInteger(x) ? String(x).replace(/\B(?=(\d{3})+(?!\d))/g, "'") : x.toFixed(2).replace(/\B(?=(\d{3})+\.)/g, "'"));
-  // Polynom lesbar schreiben: [a3,a2,a1,a0]
-  function poly(c) {
-    const n = ['x³', 'x²', 'x', '']; let o = '';
-    c.forEach((k, i) => { if (!k) return; const a = Math.abs(k), z = (a === 1 && i < 3 ? '' : String(a).replace(/\B(?=(\d{3})+(?!\d))/g, i === 3 ? "'" : '')) + n[i]; o += o ? (k < 0 ? ' − ' : ' + ') + z : (k < 0 ? '−' : '') + z; });
-    return o || '0';
-  }
   // Begriffspool: Definition → Begriff oder Begriff → Definition
   function begriffe(r, label, list) {
     const x = r.pickN(list, 4), [b, d] = x[0], o = x.slice(1);
@@ -3516,43 +3510,31 @@ window.GAME = {
   P.push({
     id: 'M1', topic: 'C', title: 'Markt & Renten', icon: '🛒',
     build(r, h) {
-      const gut = r.pick(['Glacen', 'Bubble Teas', 'Konzerttickets', 'Sandwiches', 'Velohelme']), a = markt(r), b = markt(r);
-      const hd = ['Preis (CHF)', 'Nachgefragt', 'Angeboten'];
-      // Renten je Einheit
-      const kr = r.chance(0.5), n = r.int(2, 3); let z = r.int(8, 18), w = [];
-      for (let k = 0; k < 4; k++) { w.push(z); z -= r.int(1, 3); }
-      const pr = w[n - 1] - 1, wk = w.slice(0, 4).map((x, k) => k < n ? x : Math.min(x, pr - (k - n + 1))).map(x => Math.max(0, x));
-      const g0 = r.int(2, 6), g = [g0]; for (let k = 1; k < 4; k++) g.push(g[k - 1] + r.int(2, 4)); const pg = g[n - 1] + 1;
-      const sumK = wk.filter(x => x > pr).reduce((s, x) => s + x - pr, 0), sumP = g.filter(x => x < pg).reduce((s, x) => s + pg - x, 0);
-      // Überschuss
-      let j = r.pick([0, 1, 2, 3, 4].filter(k => k !== b.i)); const [bp, bd, bs] = b.rows[j], d = Math.abs(bs - bd), AO = bs > bd, d2 = d + r.pick([10, 20, 30]);
+      const gut = r.pick(['Glacen', 'Bubble Teas', 'Konzerttickets', 'Sandwiches', 'Velohelme']), a = markt(r), b = markt(r), hd = ['Preis (CHF)', 'Nachgefragt', 'Angeboten'];
+      const UE = ['Angebotsüberschuss: Es wird mehr angeboten als nachgefragt', 'Nachfrageüberschuss: Es wird mehr nachgefragt als angeboten', 'Angebotsüberschuss: Es wird mehr nachgefragt als angeboten', 'Marktgleichgewicht: Beide Mengen sind gleich gross'];
+      const [bp, bd, bs] = b.rows[r.pick([0, 1, 2, 3, 4].filter(k => k !== b.i))], AO = bs > bd, uR = AO ? UE[0] : UE[1];
       const up = r.chance(0.5), gm = r.pick(['für Zimmerpflanzen', 'für Kopfhörer', 'für Erdbeeren', 'für Secondhand-Jeans', 'für Pausenbrötchen']);
-      // Boss
-      const c = markt(r, true); let jb = r.pick([0, 1, 2, 3, 4].filter(k => k !== c.i)); const [cp, cd, cs] = c.rows[jb], cA = cs > cd;
-      const e1 = r.int(4, 6), e2 = r.int(1, 3), e3 = -r.int(1, 2), ez = [c.p + e1, c.p + e2, c.p + e3], eS = e1 + e2, ort = r.pick(['Seebad', 'Wochenmarkt', 'Stadtfest', 'Openair']);
+      const kr = r.chance(0.5), pr = r.int(3, 30), d = r.int(2, 15), W = r.pick(['ein Konzertticket', 'eine Pizza', 'ein T-Shirt', 'ein Buch', 'einen Kinoeintritt']), gk = Math.max(1, pr - d);
+      const c = markt(r, true), [cp, cd, cs] = c.rows[r.pick([0, 1, 2, 3, 4].filter(k => k !== c.i))], cA = cs > cd, e = r.int(2, 7), ort = r.pick(['Seebad', 'Wochenmarkt', 'Stadtfest', 'Openair']);
       return {
         word: 'NACHFRAGE', riddle: 'Diese Kurve zeigt die Zahlungsbereitschaft und ist gleichzeitig eine Grenznutzenkurve. Wie heisst sie (ohne das Wort «Kurve»)?',
         tasks: [
-          { type: 'num', label: 'Gleichgewicht bestimmen', q: `Markt für ${gut}: Wie hoch ist der Gleichgewichtspreis?`, viz: { kind: 'table', title: 'Nachfrage und Angebot (Stück pro Tag)', head: hd, rows: a.rows }, answer: a.p, unit: 'CHF', tol: 0.005, explain: `Bei CHF ${a.p} sind beide Mengen gleich gross (${h.fmt(a.q)} Stück). Der Markt wird geräumt.` },
-          kr ? { type: 'num', label: 'Renten berechnen', q: `Eine Kundin ist bereit, für die 1. bis 4. Glace CHF ${wk.join(', ')} zu bezahlen. Der Preis beträgt CHF ${pr} pro Glace. Wie gross ist ihre gesamte Konsumentenrente?`, answer: sumK, unit: 'CHF', tol: 0.005, explain: `Sie kauft ${n} Glacen. Konsumentenrente = ${wk.slice(0, n).map(x => `(${x} − ${pr})`).join(' + ')} = CHF ${sumK}.` }
-            : { type: 'num', label: 'Renten berechnen', q: `Ein Bäcker hat für das 1. bis 4. Brot Grenzkosten von CHF ${g.join(', ')}. Der Marktpreis beträgt CHF ${pg} pro Brot. Wie gross ist seine gesamte Produzentenrente?`, answer: sumP, unit: 'CHF', tol: 0.005, explain: `Er verkauft ${n} Brote (Grenzkosten unter dem Preis). Produzentenrente = ${g.slice(0, n).map(x => `(${pg} − ${x})`).join(' + ')} = CHF ${sumP}.` },
-          { type: 'mc', label: 'Überschuss erkennen', q: `Auf diesem Markt liegt der Preis bei CHF ${bp}. Was entsteht?`, viz: { kind: 'table', title: 'Nachfrage und Angebot (Stück pro Tag)', head: hd, rows: b.rows },
-            right: `${AO ? 'Angebotsüberschuss' : 'Nachfrageüberschuss'} von ${d} Stück`, wrong: [`${AO ? 'Nachfrageüberschuss' : 'Angebotsüberschuss'} von ${d} Stück`, `${AO ? 'Angebotsüberschuss' : 'Nachfrageüberschuss'} von ${d2} Stück`, 'Marktgleichgewicht – kein Überschuss'], explain: `Angeboten ${h.fmt(bs)}, nachgefragt ${h.fmt(bd)} → ${AO ? 'Angebotsüberschuss' : 'Nachfrageüberschuss'} von ${d} Stück.` },
-          { type: 'mc', label: 'Rückkehr ins Gleichgewicht', q: `Auf dem Markt ${gm} liegt der Preis ${up ? 'über' : 'unter'} dem Gleichgewichtspreis. Wie kehrt der Markt ins Gleichgewicht zurück?`,
-            right: up ? 'Anbieter bleiben auf Ware sitzen → Preis sinkt → nachgefragte Menge steigt, angebotene sinkt' : 'Ware ist knapp → Preis steigt → nachgefragte Menge sinkt, angebotene steigt',
-            wrong: [up ? 'Ware ist knapp → Preis steigt → nachgefragte Menge sinkt, angebotene steigt' : 'Anbieter bleiben auf Ware sitzen → Preis sinkt → nachgefragte Menge steigt, angebotene sinkt', up ? 'Anbieter bleiben auf Ware sitzen → Preis steigt → nachgefragte Menge steigt' : 'Ware ist knapp → Preis sinkt → nachgefragte Menge steigt', 'Der Preis bleibt gleich, bis der Staat ihn anpasst'],
-            explain: up ? 'Preis über dem Gleichgewicht: Angebotsüberschuss, die Anbieter senken den Preis.' : 'Preis unter dem Gleichgewicht: Nachfrageüberschuss, der Preis steigt.' },
-          begriffe(r, 'Begriffe zum Markt', MD)
+          { type: 'num', label: 'Gleichgewicht ablesen', q: `Markt für ${gut}: Lest den Gleichgewichtspreis aus der Tabelle ab.`, viz: { kind: 'table', title: 'Nachfrage und Angebot (Stück pro Tag)', head: hd, rows: a.rows }, answer: a.p, unit: 'CHF', tol: 0.005, explain: `Bei CHF ${a.p} sind beide Mengen gleich gross (${h.fmt(a.q)} Stück).` },
+          begriffe(r, 'Begriffe zum Markt', MD),
+          { type: 'mc', label: 'Überschuss erkennen', q: `Auf diesem Markt liegt der Preis bei CHF ${bp}. Was liegt vor?`, viz: { kind: 'table', title: 'Nachfrage und Angebot (Stück pro Tag)', head: hd, rows: b.rows }, right: uR, wrong: UE.filter(x => x !== uR), explain: `Bei CHF ${bp} werden ${h.fmt(bs)} Stück angeboten und ${h.fmt(bd)} nachgefragt.` },
+          { type: 'mc', label: 'Rückkehr ins Gleichgewicht', q: `Auf dem Markt ${gm} liegt der Preis ${up ? 'über' : 'unter'} dem Gleichgewichtspreis. Was passiert?`,
+            right: up ? 'Ware bleibt liegen, der Preis sinkt' : 'Ware ist knapp, der Preis steigt', wrong: [up ? 'Ware ist knapp, der Preis steigt' : 'Ware bleibt liegen, der Preis sinkt', up ? 'Ware bleibt liegen, der Preis steigt' : 'Ware ist knapp, der Preis sinkt', 'Der Preis bleibt, bis der Staat ihn anpasst'], explain: up ? 'Angebotsüberschuss: Die Anbieter senken den Preis.' : 'Nachfrageüberschuss: Der Preis steigt.' },
+          kr ? { type: 'num', label: 'Rente bestimmen', q: `Eine Kundin würde für ${W} höchstens CHF ${pr + d} bezahlen. Der Preis beträgt CHF ${pr}. Wie gross ist ihre Konsumentenrente?`, answer: d, unit: 'CHF', tol: 0.005, explain: `Zahlungsbereitschaft − Preis = ${pr + d} − ${pr} = CHF ${d}.` }
+            : { type: 'num', label: 'Rente bestimmen', q: `Ein Anbieter verkauft ${W} für CHF ${pr}. Seine Grenzkosten betragen CHF ${gk}. Wie gross ist seine Produzentenrente?`, answer: pr - gk, unit: 'CHF', tol: 0.005, explain: `Preis − Grenzkosten = ${pr} − ${gk} = CHF ${pr - gk}.` }
         ],
         boss: {
-          title: `Glacestand am ${ort}`,
-          text: `Die Tabelle zeigt den Glacemarkt am ${ort}. Am Morgen verlangen alle Stände CHF ${cp} pro Glace. Stammkundin Nora ist bereit, für die 1. Glace CHF ${ez[0]}, für die 2. CHF ${ez[1]} und für die 3. CHF ${ez[2]} zu bezahlen.`,
+          title: `Glacestand am ${ort}`, text: `Die Tabelle zeigt den Glacemarkt am ${ort}. Am Morgen verlangen alle Stände CHF ${cp} pro Glace. Stammkundin Nora würde für eine Glace höchstens CHF ${c.p + e} bezahlen.`,
           viz: { kind: 'table', title: 'Glacemarkt (Stück pro Tag)', head: hd, rows: c.rows },
           parts: [
-            { type: 'num', label: 'Tresor: Überschuss', q: `Wie viele Glacen beträgt der Überschuss beim Morgenpreis von CHF ${cp}?`, answer: Math.abs(cs - cd), unit: 'Stück', explain: `|${h.fmt(cs)} − ${h.fmt(cd)}| = ${Math.abs(cs - cd)}` },
-            { type: 'mc', label: 'Tresor: Preisanpassung', q: 'Was passiert danach mit dem Preis, und weshalb?', right: cA ? 'Er sinkt, weil mehr angeboten als nachgefragt wird' : 'Er steigt, weil mehr nachgefragt als angeboten wird', wrong: [cA ? 'Er steigt, weil mehr nachgefragt als angeboten wird' : 'Er sinkt, weil mehr angeboten als nachgefragt wird', cA ? 'Er steigt, weil mehr angeboten als nachgefragt wird' : 'Er sinkt, weil mehr nachgefragt als angeboten wird', 'Er bleibt gleich, der Markt ist im Gleichgewicht'], explain: cA ? 'Angebotsüberschuss → Preis sinkt.' : 'Nachfrageüberschuss → Preis steigt.' },
-            { type: 'num', label: 'Tresor: Gleichgewicht', q: 'Welcher Preis stellt sich im Marktgleichgewicht ein?', answer: c.p, unit: 'CHF', tol: 0.005, explain: `Bei CHF ${c.p} sind beide Mengen ${h.fmt(c.q)}.` },
-            { type: 'num', label: 'Tresor: Konsumentenrente', q: 'Wie gross ist Noras gesamte Konsumentenrente beim Gleichgewichtspreis?', answer: eS, unit: 'CHF', tol: 0.005, explain: `Nora kauft 2 Glacen: (${ez[0]} − ${c.p}) + (${ez[1]} − ${c.p}) = CHF ${eS}. Die dritte ist ihr weniger wert als der Preis.` }
+            { type: 'mc', label: 'Tresor: Überschuss', q: `Was liegt beim Morgenpreis von CHF ${cp} vor?`, right: cA ? UE[0] : UE[1], wrong: UE.filter(x => x !== (cA ? UE[0] : UE[1])), explain: `Angeboten ${cs}, nachgefragt ${cd}.` },
+            { type: 'mc', label: 'Tresor: Preisanpassung', q: 'Wie verändert sich der Preis danach?', right: cA ? 'Er sinkt, bis das Gleichgewicht erreicht ist' : 'Er steigt, bis das Gleichgewicht erreicht ist', wrong: [cA ? 'Er steigt, bis das Gleichgewicht erreicht ist' : 'Er sinkt, bis das Gleichgewicht erreicht ist', 'Er bleibt gleich', 'Er fällt auf null'], explain: cA ? 'Angebotsüberschuss → Preis sinkt.' : 'Nachfrageüberschuss → Preis steigt.' },
+            { type: 'num', label: 'Tresor: Gleichgewicht', q: 'Welcher Preis stellt sich im Gleichgewicht ein?', answer: c.p, unit: 'CHF', tol: 0.005, explain: `Bei CHF ${c.p} sind beide Mengen ${c.q}.` },
+            { type: 'num', label: 'Tresor: Konsumentenrente', q: 'Wie gross ist Noras Konsumentenrente, wenn sie eine Glace zum Gleichgewichtspreis kauft?', answer: e, unit: 'CHF', tol: 0.005, explain: `${c.p + e} − ${c.p} = CHF ${e}` }
           ]
         }
       };
@@ -3575,32 +3557,28 @@ window.GAME = {
   P.push({
     id: 'M2', topic: 'K', title: 'Kostenarten & Grenzprodukt', icon: '🧁',
     build(r, h) {
-      function stand() { const n = r.pick([60, 80, 100, 120, 140, 160, 180, 200]), kv = r.int(8, 40) * 5, f = r.int(8, 30) * 5, FK = n * f / 100, ge = Math.max(4, Math.round(FK * r.pick([0.1, 0.15, 0.2, 0.25]))); return { n, kv: kv / 100, Z: n * kv / 100, FK, ge, sg: FK - ge, atc: (kv + f) / 100 }; }
-      const W = r.pick([['Muffins', 'Muffinform'], ['Waffeln', 'Waffeleisen'], ['Crêpes', 'Crêpe-Platte'], ['Kerzen', 'Giessform']]), a = stand(), c = stand(); let b = stand(); while (Math.abs(b.Z - b.FK) < 0.01) b = stand();
-      const L = r.pick([60, 120, 180, 240]), mp = r.pick([[4, 5, 6, 5, 4, 3, 2], [3, 5, 6, 5, 4, 3, 2], [4, 6, 10, 6, 5, 4, 3], [5, 6, 10, 6, 4, 3, 2], [3, 4, 6, 5, 4, 2, 1], [5, 10, 12, 10, 6, 5, 4]]), k = r.int(2, 7);
-      let s = 0; const Q = mp.map(x => s += x), mode = r.chance(0.4);
+      const W = r.pick(['Muffins', 'Waffeln', 'Crêpes', 'Kerzen', 'Armbänder']), W2 = r.pick(['Sandwiches', 'Limonaden', 'Postkarten', 'Cupcakes', 'Seifen']);
       const fv = r.chance(0.5), right = r.pick(fv ? VAR : FIX), wr = r.pickN(fv ? FIX : VAR, 3);
-      const p = r2(c.atc + r.int(6, 40) * 0.05), gew = r2(c.n * p - c.Z - c.FK);
-      const kf = (F, v) => `K(x) = ${h.fmt(r2(F))} + ${v.toFixed(2)} · x`;
+      const mp = r.pick([[4, 5, 6, 5, 4], [3, 5, 6, 4, 2], [4, 6, 10, 6, 5], [5, 6, 10, 6, 4], [5, 10, 12, 8, 6], [2, 5, 8, 6, 3]]), k = r.int(2, 5); let s = 0; const Q = mp.map(x => s += x);
+      const F = r.int(5, 20) * 10, v = r.int(2, 9), kf = (a, b) => `K(x) = ${a} + ${b}x`;
+      const n = r.pick([10, 20, 50, 100]), fs = r.int(1, 5), vs = r.int(2, 8);
+      const bF = r.int(4, 20) * 10, bv = r.int(2, 6), bn = 100;
       return {
         word: 'FIXKOSTEN', riddle: 'Miete und Darlehenszinsen gehören dazu: Kosten, die kurzfristig nicht mit der Menge variieren.',
         tasks: [
-          { type: 'num', label: 'Kostendeckender Mindestpreis', q: `Eine Klasse verkauft ${a.n} ${W[0]}. Standgebühr: ${geld(a.sg)}, ${W[1]}: ${geld(a.ge)}, Zutaten und Material für alle ${a.n} Stück: ${geld(a.Z)}. Welcher Preis pro Stück deckt genau alle Kosten?`, answer: a.atc, unit: 'CHF', tol: 0.006, explain: `Gesamtkosten = ${h.fmt(a.FK)} + ${h.fmt(a.Z)} = ${h.fmt(r2(a.FK + a.Z))}. Ø Gesamtkosten = ${h.fmt(r2(a.FK + a.Z))} ÷ ${a.n} = ${geld(a.atc)}.` },
-          { type: 'num', label: 'Grenzprodukt & Grenzkosten', q: mode ? `In einer Sushiküche wird eine Köchin nach der anderen eingestellt. Wie gross ist das Grenzprodukt der ${k}. Köchin?` : `In einer Sushiküche kostet jede Köchin CHF ${L} Lohn. Wie hoch sind die Grenzkosten pro Rolle bei der ${k}. Köchin? (auf 2 Dezimalstellen)`,
-            viz: { kind: 'table', title: 'Produktion', head: ['Köchinnen', 'Menge (Rollen)'], rows: Q.map((x, i) => [i + 1, x]) }, answer: mode ? mp[k - 1] : r2(L / mp[k - 1]), unit: mode ? 'Rollen' : 'CHF', tol: mode ? 0.005 : 0.011,
-            explain: `Grenzprodukt = ${Q[k - 1]} − ${Q[k - 2]} = ${mp[k - 1]} Rollen.${mode ? '' : ` Grenzkosten = Lohn ÷ Grenzprodukt = ${L} ÷ ${mp[k - 1]} = ${geld(r2(L / mp[k - 1]))}.`}` },
-          { type: 'mc', label: 'Kostenfunktion aufstellen', q: `Marktstand mit ${W[0]}: Standgebühr ${geld(b.sg)}, ${W[1]} ${geld(b.ge)}, Zutaten und Material ${geld(b.Z)} für ${b.n} Stück. Wie lautet die Kostenfunktion?`, right: kf(b.FK, b.kv), wrong: [kf(b.sg, b.kv), kf(b.FK, b.atc), kf(b.Z, r2(b.FK / b.n))], explain: `FK = ${h.fmt(b.sg)} + ${h.fmt(b.ge)} = ${h.fmt(b.FK)}; kv = ${h.fmt(b.Z)} ÷ ${b.n} = ${b.kv.toFixed(2)}.` },
           { type: 'mc', label: 'Fix oder variabel', q: `Welche dieser Kosten sind in der kurzen Frist ${fv ? 'variabel' : 'fix'}?`, right, wrong: wr, explain: fv ? `«${right}» steigt mit der Produktionsmenge, die anderen Kosten sind kurzfristig fix.` : `«${right}» fällt unabhängig von der Menge an, die anderen Kosten steigen mit der Menge.` },
-          frage(r, 'Zusammenhänge bei den Kosten', ZK)
+          { type: 'num', label: 'Grenzprodukt ablesen', q: `In einer Sushiküche wird eine Köchin nach der anderen eingestellt. Wie viele zusätzliche Rollen bringt die ${k}. Köchin (Grenzprodukt)?`, viz: { kind: 'table', title: 'Produktion', head: ['Köchinnen', 'Menge (Rollen)'], rows: Q.map((x, i) => [i + 1, x]) }, answer: mp[k - 1], unit: 'Rollen', tol: 0.005, explain: `${Q[k - 1]} − ${Q[k - 2]} = ${mp[k - 1]} zusätzliche Rollen.` },
+          frage(r, 'Zusammenhänge bei den Kosten', ZK),
+          { type: 'mc', label: 'Kostenfunktion aufstellen', q: `Ein Marktstand mit ${W}: Die Standgebühr beträgt CHF ${F}, das Material kostet CHF ${v} pro Stück. Wie lautet die Kostenfunktion?`, right: kf(F, v), wrong: [kf(v, F), `K(x) = ${F + v}x`, `K(x) = ${F}x − ${v}`], explain: `Fixkosten ${F}, variable Kosten ${v} pro Stück: K(x) = FK + kv · x.` },
+          { type: 'num', label: 'Ø Gesamtkosten', q: `${n} ${W2} verursachen CHF ${n * fs} Fixkosten und CHF ${n * vs} variable Kosten. Wie hoch sind die Ø Gesamtkosten pro Stück?`, answer: fs + vs, unit: 'CHF', tol: 0.005, explain: `(${n * fs} + ${n * vs}) ÷ ${n} = CHF ${fs + vs}.` }
         ],
         boss: {
-          title: 'Der Stand am Wintermarkt',
-          text: `Zwei Schülerinnen verkaufen am Wintermarkt ${W[0]}. Sie bezahlen ${geld(c.sg)} Standgebühr und ${geld(c.ge)} für ${W[1] === 'Waffeleisen' ? 'ein Waffeleisen' : 'eine ' + W[1]}. Zutaten und Material kosten ${geld(c.Z)} für ${c.n} Stück. Sie verkaufen alle ${c.n} Stück zu ${geld(p)}.`,
+          title: 'Der Stand am Wintermarkt', text: `Zwei Schülerinnen verkaufen am Wintermarkt ${W}. Die Standgebühr beträgt CHF ${bF}. Das Material kostet CHF ${bv} pro Stück.`,
           parts: [
-            { type: 'num', label: 'Tresor: Fixkosten', q: 'Wie hoch sind die Fixkosten?', answer: c.FK, unit: 'CHF', tol: 0.006, explain: `${h.fmt(c.sg)} + ${h.fmt(c.ge)} = ${geld(c.FK)}` },
-            { type: 'num', label: 'Tresor: Grenzkosten', q: 'Wie hoch sind die Grenzkosten pro Stück?', answer: c.kv, unit: 'CHF', tol: 0.006, explain: `Lineare Kostenfunktion: Grenzkosten = kv = ${h.fmt(c.Z)} ÷ ${c.n} = ${geld(c.kv)}` },
-            { type: 'num', label: 'Tresor: Ø Gesamtkosten', q: 'Wie hoch sind die durchschnittlichen Gesamtkosten pro Stück?', answer: c.atc, unit: 'CHF', tol: 0.006, explain: `(${h.fmt(c.FK)} + ${h.fmt(c.Z)}) ÷ ${c.n} = ${geld(c.atc)}` },
-            { type: 'num', label: 'Tresor: Gewinn', q: 'Wie hoch ist der Gewinn?', answer: gew, unit: 'CHF', tol: 0.06, explain: `Erlös ${c.n} × ${p.toFixed(2)} = ${h.fmt(r2(c.n * p))}; − Gesamtkosten ${h.fmt(r2(c.FK + c.Z))} = ${geld(gew)}` }
+            { type: 'mc', label: 'Tresor: Kostenarten', q: 'Wie lassen sich die Kosten zuordnen?', right: 'Standgebühr fix, Material variabel', wrong: ['Standgebühr variabel, Material fix', 'Beide sind fix', 'Beide sind variabel'], explain: 'Die Standgebühr fällt auch an, wenn nichts verkauft wird.' },
+            { type: 'mc', label: 'Tresor: Grenzkosten', q: 'Wie hoch sind die Grenzkosten, also die Kosten für ein zusätzliches Stück?', right: `CHF ${bv}`, wrong: [`CHF ${bF}`, `CHF ${bF + bv}`, 'CHF 0'], explain: 'Ein zusätzliches Stück braucht nur zusätzliches Material.' },
+            { type: 'num', label: 'Tresor: Gesamtkosten', q: `Wie hoch sind die Gesamtkosten bei ${bn} Stück?`, answer: bF + bv * bn, unit: 'CHF', tol: 0.005, explain: `${bF} + ${bn} × ${bv} = CHF ${bF + bv * bn}` },
+            { type: 'mc', label: 'Tresor: mehr Stück', q: 'Sie verkaufen doppelt so viele Stück. Was geschieht mit den Ø Fixkosten pro Stück?', right: 'Sie sinken', wrong: ['Sie steigen', 'Sie bleiben gleich', 'Sie verdoppeln sich'], explain: 'Die gleiche Standgebühr verteilt sich auf mehr Stück.' }
           ]
         }
       };
@@ -3621,55 +3599,52 @@ window.GAME = {
   }
   const opt = (s, p) => { const g = [-s.FK].concat(s.GK.map((x, i) => p * (i + 1) - x)), mx = Math.max(...g); return { g, q: g.indexOf(mx), mx, uniq: g.filter(x => Math.abs(x - mx) < 1e-9).length === 1 }; };
   function preis(r, s, lo, hi) { const c = []; for (let p = Math.ceil((lo + 1) / 5) * 5; p < hi - 0.5; p += 5) { const o = opt(s, p); if (o.uniq && o.q > 0) c.push(p); } return c.length ? r.pick(c) : null; }
-  const tab = (s, cols) => { const C = { FK: s.m.map(() => s.FK), VK: s.VK, GK: s.GK, 'MC': s.m, 'Ø var. (AVC)': s.AVC.map(r2), 'Ø ges. (ATC)': s.ATC.map(r2) }; return { kind: 'table', title: 'Kostenschema (CHF pro Tag)', head: ['Menge'].concat(cols), rows: s.m.map((_, i) => [i + 1].concat(cols.map(c => C[c][i]))) }; };
+  const PE = [
+    ['Bis zu welcher Menge soll ein Preisnehmer produzieren?', 'Solange die nächste Einheit mindestens so viel einbringt, wie sie kostet', ['Solange die Fixkosten gedeckt sind', 'Bis die Grenzkosten am tiefsten sind', 'Bis die Nachfrage null ist'], 'Merksatz: MR ≥ MC.'],
+    ['Wo liegt die effiziente Produktionsmenge?', 'Beim Minimum der Ø Gesamtkosten', ['Beim Minimum der Grenzkosten', 'Beim Minimum der Ø variablen Kosten', 'Beim Maximum des Erlöses'], 'Dort schneiden die Grenzkosten die Ø Gesamtkosten.'],
+    ['Was ist das kurzfristige Betriebsminimum?', 'Das Minimum der Ø variablen Kosten', ['Das Minimum der Ø Gesamtkosten', 'Das Minimum der Fixkosten', 'Der Schnittpunkt von Angebot und Nachfrage'], 'Kurzfristig muss der Preis nur die variablen Kosten decken.'],
+    ['Was ist das langfristige Betriebsminimum?', 'Das Minimum der Ø Gesamtkosten', ['Das Minimum der Ø variablen Kosten', 'Das Minimum der Grenzkosten', 'Die Höhe der Fixkosten'], 'Langfristig müssen alle Kosten gedeckt sein.'],
+    ['Weshalb spielen die Fixkosten beim kurzfristigen Entscheid keine Rolle?', 'Sie fallen auch bei einer Schliessung an', ['Sie sind immer sehr klein', 'Sie werden vom Staat übernommen', 'Sie steigen mit der Menge'], 'Kurzfristig lassen sie sich nicht vermeiden.'],
+    ['Die Grenzkosten liegen unter den Ø Gesamtkosten. Was geschieht mit den Ø Gesamtkosten, wenn mehr produziert wird?', 'Sie sinken', ['Sie steigen', 'Sie bleiben gleich', 'Sie werden null'], 'Wie beim Notendurchschnitt: Eine tiefere Zahl zieht den Durchschnitt nach unten.'],
+    ['Wo schneidet die Grenzkostenkurve die Kurve der Ø Gesamtkosten?', 'In deren Minimum', ['In deren Maximum', 'Ganz links bei der Menge null', 'Sie schneidet sie nie'], 'Davor sinkt der Durchschnitt, danach steigt er.']
+  ];
   P.push({
     id: 'M3', topic: 'K', title: 'Kostenkurven & Entscheid', icon: '🍣',
     build(r, h) {
-      const s1 = schema(r), p1 = preis(r, s1, s1.minT, s1.m[5] + 40) || Math.ceil(s1.minT / 5) * 5 + 3, o1 = opt(s1, p1);
       const aV = r.int(8, 30), aT = aV + r.int(4, 20), fall = r.int(0, 2), pF = fall === 0 ? aV - r.int(1, 5) : fall === 1 ? r.int(aV + 1, aT - 1) : aT + r.int(1, 12);
-      const O = ['Sofort schliessen: Der Preis deckt nicht einmal die Ø variablen Kosten', 'Kurzfristig weiterproduzieren, langfristig schliessen', 'Weiterproduzieren: Es entsteht ein Gewinn', 'Kurzfristig schliessen, langfristig wieder öffnen'];
-      const s2 = schema(r), q2 = r.int(2, 6), w2 = r.int(0, 2), nm2 = [['Grenzkosten (MC) der', 'Einheit'], ['Ø variablen Kosten (AVC) bei', 'Stück'], ['Ø Gesamtkosten (ATC) bei', 'Stück']][w2], v2 = r2([s2.m, s2.AVC, s2.ATC][w2][q2 - 1]);
-      const s4 = schema(r), kl = r.chance(0.5);
-      // Kurven mit zufälligen Namen
-      const nam = r.shuffle(['1', '2', '3']), cub = { a: r.pick([0.9, 1, 1.1]), b: r.pick([6.5, 6.8, 7]), c: r.pick([25, 26, 27]), F: r.int(34, 48) }, X = Array.from({ length: 31 }, (_, i) => 0.7 + i * 0.2);
-      const fMC = x => cub.a * 3 * x * x - 2 * cub.b * x + cub.c, fA = x => cub.a * x * x - cub.b * x + cub.c, fT = x => fA(x) + cub.F / x, wK = r.int(0, 4);
-      const KQ = [['Welche Kurve zeigt die Grenzkosten (MC)?', 0, 'Die Grenzkostenkurve schneidet beide Ø-Kurven in deren Minimum.'], ['Welche Kurve zeigt die Ø variablen Kosten (AVC)?', 1, 'Die AVC liegen unter den ATC, weil die Fixkosten fehlen.'], ['Welche Kurve zeigt die Ø Gesamtkosten (ATC)?', 2, 'Die ATC liegen immer über den AVC: Ø Fixkosten kommen dazu.'], ['Das Minimum welcher Kurve zeigt das kurzfristige Betriebsminimum?', 1, 'Kurzfristiges Betriebsminimum = Minimum der Ø variablen Kosten.'], ['Das Minimum welcher Kurve zeigt die effiziente Menge?', 2, 'Effiziente Menge = Minimum der Ø Gesamtkosten.']][wK];
-      // Boss: Verlustsituation zwischen den Betriebsminima
-      let sb, pb = null; for (let t = 0; t < 400 && pb == null; t++) { sb = schema(r); pb = preis(r, sb, sb.minA, sb.minT); if (pb != null && (opt(sb, pb).q === 6 || opt(sb, pb).mx >= -1)) pb = null; }
+      const O = ['Sofort schliessen', 'Kurzfristig weiterproduzieren, langfristig schliessen', 'Weiterproduzieren: Es entsteht ein Gewinn', 'Kurzfristig schliessen, langfristig wieder öffnen'];
+      const nam = r.shuffle(['1', '2', '3']), cub = { b: r.pick([6.5, 6.8, 7]), c: r.pick([25, 26, 27]), F: r.int(34, 48) }, X = Array.from({ length: 31 }, (_, i) => 0.7 + i * 0.2);
+      const fMC = x => 3 * x * x - 2 * cub.b * x + cub.c, fA = x => x * x - cub.b * x + cub.c, fT = x => fA(x) + cub.F / x;
+      const KQ = r.pick([['Welche Kurve zeigt die Grenzkosten (MC)?', 0, 'Die Grenzkostenkurve schneidet beide Ø-Kurven in deren Minimum.'], ['Welche Kurve zeigt die Ø variablen Kosten (AVC)?', 1, 'Die AVC liegen unter den ATC, weil die Fixkosten fehlen.'], ['Welche Kurve zeigt die Ø Gesamtkosten (ATC)?', 2, 'Die ATC liegen immer über den AVC: Die Ø Fixkosten kommen dazu.']]);
+      // Menge ablesen: Grenzkosten je Einheit stehen in der Tabelle
+      const s1 = schema(r), p1 = preis(r, s1, s1.minT, s1.m[5]) || preis(r, s1, s1.minT, s1.m[5] + 40), o1 = opt(s1, p1), mcT = s => ({ kind: 'table', title: 'Grenzkosten (CHF)', head: ['Einheit', 'Grenzkosten'], rows: s.m.map((x, i) => [(i + 1) + '.', x]) });
+      const a0 = r.int(20, 60), [av, F0] = r.pick([[[6, 2, 0, 2, 6, 12], 60], [[4, 0, 1, 4, 8, 13], 60], [[6, 2, 0, 2, 6, 12], 120], [[4, 0, 1, 4, 8, 13], 120]]), AV = av.map(x => a0 + x), AT = AV.map((x, i) => x + F0 / (i + 1)), kl = r.chance(0.5);
+      // Boss: Preis zwischen den Betriebsminima, beide ganzzahlig
+      let sb, pb = null; for (let t = 0; t < 3000 && pb == null; t++) { sb = schema(r); if (!Number.isInteger(sb.minA) || !Number.isInteger(sb.minT)) continue; pb = preis(r, sb, sb.minA, sb.minT); if (pb != null && (opt(sb, pb).q === 6 || opt(sb, pb).mx >= -1)) pb = null; }
       const ob = opt(sb, pb), firma = r.pick([['Retrocam GmbH', 'Kameras'], ['Skatewerk GmbH', 'Skateboards'], ['Klangholz GmbH', 'Ukulelen'], ['Lichtblick GmbH', 'Designlampen']]);
       return {
         word: 'GRENZKOSTEN', riddle: 'So heissen die Kosten der zusätzlich produzierten Einheit – mathematisch die Ableitung K′(x).',
         tasks: [
-          { type: 'num', label: 'Gewinnmaximale Menge', q: `Vollständige Konkurrenz: Der Marktpreis beträgt CHF ${p1}. Wie viele Stück soll das Unternehmen pro Tag produzieren?`, viz: tab(s1, ['FK', 'VK', 'GK']), answer: o1.q, unit: 'Stück', tol: 0.005,
-            explain: `Grenzkosten: ${s1.m.join(', ')}. Die ${o1.q}. Einheit kostet ${s1.m[o1.q - 1]} und bringt ${p1} → lohnt sich.${o1.q < 6 ? ` Die ${o1.q + 1}. kostet ${s1.m[o1.q]} → lohnt sich nicht.` : ' Auch die letzte Einheit lohnt sich noch.'} Gewinn: CHF ${h.fmt(o1.mx)}.` },
-          { type: 'mc', label: 'Preis und Betriebsminima', q: `Kurzfristiges Betriebsminimum: CHF ${aV}. Langfristiges Betriebsminimum: CHF ${aT}. Der Marktpreis liegt dauerhaft bei CHF ${pF}. Was soll das Unternehmen tun?`, right: O[fall], wrong: O.filter((_, i) => i !== fall), explain: fall === 0 ? `${pF} < ${aV}: Die variablen Kosten sind nicht gedeckt.` : fall === 1 ? `${aV} < ${pF} < ${aT}: Der Preis deckt die variablen und einen Teil der fixen Kosten, langfristig aber nicht alle Kosten.` : `${pF} > ${aT}: Alle Kosten sind gedeckt.` },
-          { type: 'num', label: 'Kostenschema ergänzen', q: w2 === 0 ? `Wie hoch sind die Grenzkosten (MC) der ${q2}. Einheit?` : `Wie hoch sind die ${nm2[0]} ${q2} Stück? (auf 2 Dezimalstellen)`, viz: tab(s2, ['FK', 'VK']), answer: v2, unit: 'CHF', tol: 0.011, explain: w2 === 0 ? `${s2.VK[q2 - 1]} − ${s2.VK[q2 - 2]} = ${v2}` : w2 === 1 ? `VK ÷ Menge = ${s2.VK[q2 - 1]} ÷ ${q2} = ${geld(v2)}` : `(FK + VK) ÷ Menge = ${s2.GK[q2 - 1]} ÷ ${q2} = ${geld(v2)}` },
-          { type: 'mc', label: 'Kostenkurven lesen', q: KQ[0], viz: { kind: 'curves', title: 'Kosten pro Stück', x: [0, 8], y: [0, 70], series: [fMC, fA, fT].map((f, i) => ({ name: nam[i], dy: [0, 7, -3][i], color: ['#dc2626', '#2563eb', '#0f766e'][+nam[i] - 1], pts: X.map(x => [x, f(x)]) })) },
-            right: 'Kurve ' + nam[KQ[1]], wrong: ['1', '2', '3'].filter(x => x !== nam[KQ[1]]).map(x => 'Kurve ' + x).concat('Keine der drei Kurven'), explain: KQ[2] },
-          { type: 'num', label: 'Betriebsminimum bestimmen', q: `Wie hoch ist das ${kl ? 'kurzfristige' : 'langfristige'} Betriebsminimum (in CHF pro Stück)?`, viz: tab(s4, ['MC', 'Ø var. (AVC)', 'Ø ges. (ATC)']), answer: r2(kl ? s4.minA : s4.minT), unit: 'CHF', tol: 0.011, explain: kl ? `Minimum der Ø variablen Kosten: ${geld(r2(s4.minA))} bei ${s4.ia + 1} Stück.` : `Minimum der Ø Gesamtkosten: ${geld(r2(s4.minT))} bei ${s4.it + 1} Stück.` }
+          { type: 'mc', label: 'Preis und Betriebsminima', q: `Kurzfristiges Betriebsminimum: CHF ${aV}. Langfristiges Betriebsminimum: CHF ${aT}. Der Marktpreis liegt dauerhaft bei CHF ${pF}. Was soll das Unternehmen tun?`, right: O[fall], wrong: O.filter((_, i) => i !== fall), explain: fall === 0 ? `${pF} < ${aV}: Nicht einmal die variablen Kosten sind gedeckt.` : fall === 1 ? `${aV} < ${pF} < ${aT}: Die variablen und ein Teil der fixen Kosten sind gedeckt, langfristig reicht das nicht.` : `${pF} > ${aT}: Alle Kosten sind gedeckt.` },
+          { type: 'mc', label: 'Kostenkurven lesen', q: KQ[0], viz: { kind: 'curves', title: 'Kosten pro Stück', x: [0, 8], y: [0, 70], series: [fMC, fA, fT].map((f, i) => ({ name: nam[i], dy: [0, 7, -3][i], color: ['#dc2626', '#2563eb', '#0f766e'][+nam[i] - 1], pts: X.map(x => [x, f(x)]) })) }, right: 'Kurve ' + nam[KQ[1]], wrong: ['1', '2', '3'].filter(x => x !== nam[KQ[1]]).map(x => 'Kurve ' + x).concat('Keine der drei Kurven'), explain: KQ[2] },
+          { type: 'num', label: 'Menge ablesen', q: `Der Marktpreis beträgt CHF ${p1}. Wie viele Einheiten soll das Unternehmen produzieren? Vergleicht Preis und Grenzkosten.`, viz: mcT(s1), answer: o1.q, unit: 'Stück', tol: 0.005, explain: `Die ${o1.q}. Einheit kostet ${s1.m[o1.q - 1]} und bringt ${p1} → lohnt sich.${o1.q < 6 ? ` Die ${o1.q + 1}. kostet ${s1.m[o1.q]} → lohnt sich nicht.` : ''}` },
+          frage(r, 'Produktionsentscheid verstehen', PE),
+          { type: 'num', label: 'Betriebsminimum ablesen', q: `Lest das ${kl ? 'kurzfristige' : 'langfristige'} Betriebsminimum aus der Tabelle ab (in CHF pro Stück).`, viz: { kind: 'table', title: 'Stückkosten (CHF)', head: ['Menge', 'Ø variable Kosten', 'Ø Gesamtkosten'], rows: AV.map((x, i) => [i + 1, x, AT[i]]) }, answer: kl ? Math.min(...AV) : Math.min(...AT), unit: 'CHF', tol: 0.005, explain: kl ? 'Kurzfristig: tiefster Wert der Ø variablen Kosten.' : 'Langfristig: tiefster Wert der Ø Gesamtkosten.' }
         ],
         boss: {
-          title: `Schliessen oder weiterproduzieren? Die «${firma[0]}»`,
-          text: `Die «${firma[0]}» stellt ${firma[1]} her und ist Preisnehmerin. Der Marktpreis ist auf CHF ${pb} gefallen. Der Geschäftsführer will den Betrieb sofort stilllegen. Die Fixkosten von CHF ${sb.FK} pro Tag fallen kurzfristig auch dann an.`,
-          viz: tab(sb, ['VK', 'GK']),
+          title: `Schliessen oder weiterproduzieren? Die «${firma[0]}»`, text: `Die «${firma[0]}» stellt ${firma[1]} her. Der Marktpreis ist auf CHF ${pb} gefallen, die Firma macht Verlust. Minimum der Ø variablen Kosten: CHF ${sb.minA}. Minimum der Ø Gesamtkosten: CHF ${sb.minT}. Fixkosten: CHF ${sb.FK} pro Tag.`, viz: mcT(sb),
           parts: [
-            { type: 'num', label: 'Tresor: beste Menge', q: 'Bei welcher Menge ist der Verlust am kleinsten?', answer: ob.q, unit: 'Stück', tol: 0.005, explain: `Erfolg bei 1 bis 6 Stück: ${ob.g.slice(1).map(x => h.fmt(x)).join(', ')}. Am besten: ${ob.q} Stück.` },
-            { type: 'num', label: 'Tresor: kleinster Verlust', q: 'Wie hoch ist der Verlust bei dieser Menge? (Betrag ohne Vorzeichen)', answer: -ob.mx, unit: 'CHF', tol: 0.005, explain: `Erlös ${ob.q} × ${pb} = ${ob.q * pb}; Gesamtkosten ${sb.GK[ob.q - 1]} → Verlust CHF ${-ob.mx}.` },
-            { type: 'num', label: 'Tresor: Stilllegung', q: 'Wie hoch wäre der Verlust bei einer sofortigen Stilllegung? (Betrag ohne Vorzeichen)', answer: sb.FK, unit: 'CHF', tol: 0.005, explain: `Die Fixkosten von CHF ${sb.FK} bleiben.` },
-            { type: 'mc', label: 'Tresor: Entscheid', q: 'Welche Empfehlung ist richtig, wenn der Preis so tief bleibt?', right: 'Kurzfristig weiterproduzieren, langfristig schliessen', wrong: ['Sofort stilllegen', 'Kurz- und langfristig weiterproduzieren', 'Kurzfristig stilllegen, langfristig weiterproduzieren'], explain: `Der Preis liegt über dem Minimum der AVC (${geld(r2(sb.minA))}), aber unter dem Minimum der ATC (${geld(r2(sb.minT))}).` }
+            { type: 'mc', label: 'Tresor: kurzfristig', q: 'Was soll die Firma kurzfristig tun?', right: 'Weiterproduzieren, weil der Preis die Ø variablen Kosten deckt', wrong: ['Sofort schliessen, weil sie Verlust macht', 'Sofort schliessen, weil der Preis unter den Ø Gesamtkosten liegt', 'Weiterproduzieren, weil sie Gewinn macht'], explain: `${pb} > ${sb.minA}: Der Preis deckt die variablen und einen Teil der fixen Kosten.` },
+            { type: 'num', label: 'Tresor: beste Menge', q: 'Wie viele Stück soll sie produzieren? Vergleicht Preis und Grenzkosten.', answer: ob.q, unit: 'Stück', tol: 0.005, explain: `Die ${ob.q}. Einheit kostet ${sb.m[ob.q - 1]}, die ${ob.q + 1}. bereits ${sb.m[ob.q]}. Der Preis beträgt ${pb}.` },
+            { type: 'num', label: 'Tresor: Stilllegung', q: 'Wie hoch wäre der Verlust pro Tag bei einer sofortigen Stilllegung?', answer: sb.FK, unit: 'CHF', tol: 0.005, explain: `Die Fixkosten von CHF ${sb.FK} fallen trotzdem an.` },
+            { type: 'mc', label: 'Tresor: langfristig', q: 'Der Preis bleibt dauerhaft so tief. Was gilt langfristig?', right: 'Schliessen, weil der Preis die Ø Gesamtkosten nicht deckt', wrong: ['Weiterproduzieren, weil die Fixkosten immer anfallen', 'Weiterproduzieren, weil die Grenzkosten sinken', 'Schliessen, weil der Preis die Ø variablen Kosten nicht deckt'], explain: `${pb} < ${sb.minT}: Langfristig müssen alle Kosten gedeckt sein.` }
           ]
         }
       };
     }
   });
 
-  // ================================================================ M4 Gewinnmaximum berechnen
-  // G′(x) = −3a(x−x1)(x−x2): Minimum bei x1, Maximum bei x2 (ganze Zahlen)
-  function kub(r) {
-    const a = r.pick([1, 2]), x1 = r.int(1, 2), x2 = x1 + r.pick(x1 === 1 ? [4, 5, 6, 7] : [5, 6, 7]), e = 3 * a * (x2 - x1) ** 2 / 4, p = Math.ceil(e) + r.int(3, 30), b = 1.5 * a * (x1 + x2), c = p + 3 * a * x1 * x2;
-    const V = x => p * x - (a * x ** 3 - b * x * x + c * x), vm = V(x2), FK = Math.max(2, Math.round(vm * r.pick([0.2, 0.3, 0.4, 0.5, 0.6])));
-    return { a, x1, x2, p, b, c, FK, K: [a, -b, c, FK], G: [-a, b, p - c, -FK], max: r2(vm - FK), V };
-  }
+  // ================================================================ M4 Gewinnmaximum: Vorgehen verstehen (ohne lange Rechnungen)
   const ZG = [
     ['Die Fixkosten steigen. Was geschieht mit der gewinnmaximalen Menge (kurzfristig)?', 'Sie bleibt gleich', ['Sie steigt', 'Sie sinkt', 'Sie halbiert sich'], 'Fixkosten fallen beim Ableiten weg, G′(x) ändert sich nicht.'],
     ['Der Marktpreis sinkt, die Menge ist beliebig teilbar. Was geschieht mit der gewinnmaximalen Menge?', 'Sie sinkt', ['Sie steigt', 'Sie bleibt gleich', 'Sie entspricht neu der Gewinngrenze'], 'Die MR-Linie schneidet die steigende MC-Kurve weiter links.'],
@@ -3680,32 +3655,41 @@ window.GAME = {
     ['Die Grenzkosten sind höher als der Grenzerlös. Was folgt daraus?', 'Die letzte Einheit senkt den Gewinn', ['Eine Ausdehnung lohnt sich', 'Der Gewinn ist maximal', 'Das Unternehmen macht sicher Verlust'], 'MC > MR: weniger produzieren.'],
     ['Welche Bedingung gilt im Gewinnmaximum bei vollständiger Konkurrenz?', 'Preis = Grenzkosten', ['Preis = Fixkosten', 'Erlös = Gesamtkosten', 'Grenzkosten = 0'], 'Grenzerlös = Preis, also P = MC.']
   ];
+  const WEG = ['G(x) ableiten', 'G′(x) = 0 setzen und die möglichen Stellen bestimmen', 'Die Stellen in G″(x) einsetzen und das Vorzeichen prüfen', 'Die gewinnmaximale Menge in G(x) einsetzen'];
   P.push({
-    id: 'M4', topic: 'K', title: 'Gewinnmaximum berechnen', icon: '📐',
+    id: 'M4', topic: 'K', title: 'Gewinnmaximum verstehen', icon: '📐',
     build(r, h) {
-      const A = kub(r), B = kub(r), C = kub(r), D = kub(r), gut = r.pick(['Apfelsaft (Kisten)', 'Honig (Kartons)', 'Kerzen (Dutzend)', 'Holzspielzeug (Pakete)', 'Seifen (Schachteln)']);
-      // Gewinnschwelle/-grenze: G(x) = −a(x−r1)(x−r2)(x−r3)
-      const a = r.pick([1, 2]), n1 = -r.int(1, 2), n2 = r.int(1, 4), n3 = n2 + r.int(4, 7), e1 = n1 + n2 + n3, e2 = n1 * (n2 + n3) + n2 * n3, e3 = n1 * n2 * n3, Gf = [-a, a * e1, -a * e2, a * e3], sw = r.chance(0.5), z = sw ? n2 : n3, lo = Math.max(1, z - r.int(0, 2)), hi = lo + 3;
-      const gg = -6 * D.a * D.x2 + 2 * D.b, inc = r.int(2, 9) * 5, hof = r.pick(['Hofladen Sonnenrain', 'Manufaktur Seeblick', 'Brauerei Altstadt', 'Imkerei Waldrand']);
-      const gs = -6 * D.a * D.x1 + 2 * D.b;
+      const was = r.pick(['Apfelsaft', 'Honig', 'Kerzen', 'Holzspielzeug', 'Seifen']);
+      function stellen() { const a = r.int(1, 3), b = a + r.int(4, 9), g = r.int(3, 15) * 2; return { a, b, g }; }
+      const A = stellen(), B = stellen(), tausch = r.chance(0.5), [u, w] = tausch ? [A.b, A.a] : [A.a, A.b], gu = tausch ? -A.g : A.g;
+      // 1 Vorgehen
+      const v1 = r.pick([
+        ['Ihr habt die Gewinnfunktion G(x) aufgestellt und sucht die gewinnmaximale Menge. Was macht ihr als Erstes?', 0, 'Im Maximum ist die Steigung null. Dafür braucht ihr zuerst die 1. Ableitung.'],
+        ['Ihr habt G(x) abgeleitet. Was ist der nächste Schritt auf dem Weg zum Gewinnmaximum?', 1, 'Wo die Steigung null ist, kann ein Maximum oder ein Minimum liegen.'],
+        [`G′(x) = 0 ergibt die Stellen x₁ = ${B.a} und x₂ = ${B.b}. Wie findet ihr heraus, wo das Maximum liegt?`, 2, 'G″(x) < 0 → Maximum, G″(x) > 0 → Minimum.'],
+        [`Die gewinnmaximale Menge beträgt ${B.b} Stück. Wie berechnet ihr den maximalen Gewinn?`, 3, 'Den Gewinn liefert nur die Gewinnfunktion selbst, nicht ihre Ableitung.']]);
+      const p = r.int(5, 60);
+      const EF = r.pick([[`Ein Preisnehmer verkauft ${was} zu CHF ${p} pro Stück. Wie lautet die Erlösfunktion?`, `E(x) = ${p}x`, [`E(x) = ${p}`, `E(x) = ${p} + x`, `E(x) = x − ${p}`], 'Erlös = Preis × Menge.'], [`Ein Preisnehmer verkauft ${was} zu CHF ${p} pro Stück. Seine Kosten sind K(x). Wie lautet die Gewinnfunktion?`, `G(x) = ${p}x − K(x)`, [`G(x) = K(x) − ${p}x`, `G(x) = ${p} − K(x)`, `G(x) = ${p}x + K(x)`], 'Gewinn = Erlös − Kosten.'], [`Ein Preisnehmer verkauft ${was} zu CHF ${p} pro Stück. Wie hoch ist sein Grenzerlös?`, `CHF ${p}`, ['CHF 0', `CHF ${p * 2}`, 'Er sinkt mit jedem verkauften Stück'], 'Jedes weitere Stück bringt genau den Marktpreis.']]);
+      // Gewinnkurve: G(x) = −k(x−r1)(x−r2)(x−r3)
+      const n1 = -1, n2 = r.pick([1.5, 2, 2.5]), n3 = r.pick([8, 8.5, 9]), G = x => -(x - n1) * (x - n2) * (x - n3), X = Array.from({ length: 60 }, (_, i) => i * 0.16); let xm = 0; X.forEach(x => { if (G(x) > G(xm)) xm = x; });
+      const nr = r.shuffle(['1', '2', '3', '4']), pt = [[n2, 0], [xm, G(xm)], [n3, 0], [0, G(0)]], PQ = r.pick([['das Gewinnmaximum', 1, 'Höchster Punkt der Gewinnkurve, die Steigung ist dort null.'], ['die Gewinnschwelle', 0, 'Ab hier ist der Gewinn positiv.'], ['die Gewinngrenze', 2, 'Ab hier entstehen wieder Verluste.'], ['den Verlust bei einer Produktion von null', 3, 'Ohne Produktion bleiben die Fixkosten als Verlust.']]);
+      const hof = r.pick(['Hofladen Sonnenrain', 'Manufaktur Seeblick', 'Brauerei Altstadt', 'Imkerei Waldrand']), D = stellen(), dt = r.chance(0.5), inc = r.int(2, 9) * 5;
       return {
         word: 'MAXIMUM', riddle: 'G′(x) = 0 und G″(x) < 0: Was liegt an dieser Stelle der Gewinnfunktion vor?',
         tasks: [
-          { type: 'num', label: 'Gewinnmaximale Menge', q: `Ein Preisnehmer verkauft ${gut} zu CHF ${A.p} pro Einheit. K(x) = ${poly(A.K)}. Berechnet die gewinnmaximale Menge.`, answer: A.x2, unit: 'Einheiten', tol: 0.02,
-            explain: `G′(x) = ${poly([0, -3 * A.a, 2 * A.b, A.p - A.c])} = 0 → x₁ = ${A.x1}, x₂ = ${A.x2}. G″(${A.x2}) = ${h.fmt(-6 * A.a * A.x2 + 2 * A.b)} < 0 → Maximum bei ${A.x2}.` },
-          { type: 'mc', label: 'Gewinnfunktion aufstellen', q: `Preis CHF ${B.p}, K(x) = ${poly(B.K)}. Wie lautet die Gewinnfunktion?`, right: 'G(x) = ' + poly(B.G), wrong: ['G(x) = ' + poly([-B.a, -B.b, B.p + B.c, B.FK]), 'G(x) = ' + poly([-B.a, B.b, B.p - B.c, B.FK]), 'G(x) = ' + poly([B.a, -B.b, B.c - B.p, B.FK])], explain: `G(x) = ${B.p}x − (${poly(B.K)}): alle Vorzeichen in der Klammer umkehren.` },
-          { type: 'num', label: 'Maximaler Gewinn', q: `G(x) = ${poly(C.G)}. Die gewinnmaximale Menge beträgt ${C.x2}. Wie hoch ist der maximale Gewinn?`, answer: C.max, unit: 'CHF', tol: 0.02, explain: `Menge in G(x) einsetzen, nicht in G′(x): G(${C.x2}) = ${geld(C.max)}.` },
-          { type: 'num', label: 'Gewinnschwelle & Gewinngrenze', q: `G(x) = ${poly(Gf)}. Die ${sw ? 'Gewinnschwelle' : 'Gewinngrenze'} ist eine ganze Zahl zwischen ${lo} und ${hi}. Bei welcher Menge liegt sie?`, answer: z, unit: 'Einheiten', tol: 0.005, explain: `Einsetzen: G(${z}) = 0. ${sw ? `Ab ${z} Einheiten entsteht ein Gewinn` : `Über ${z} Einheiten entstehen wieder Verluste`} (Gewinnschwelle ${n2}, Gewinngrenze ${n3}).` },
-          frage(r, 'Gewinnmaximum verstehen', ZG)
+          { type: 'mc', label: 'Vorgehen beim Gewinnmaximum', q: v1[0], right: WEG[v1[1]], wrong: WEG.filter((_, i) => i !== v1[1]), explain: v1[2] },
+          { type: 'mc', label: 'Maximum oder Minimum', q: `G′(x) = 0 ergibt zwei Stellen: x₁ = ${u} und x₂ = ${w}. Es gilt G″(${u}) = ${h.fmt(gu)} und G″(${w}) = ${h.fmt(-gu)}. Wo ist der Gewinn maximal?`, right: `Bei ${A.b}, weil G″ dort negativ ist`, wrong: [`Bei ${A.a}, weil G″ dort positiv ist`, `Bei ${A.a}, weil die Menge kleiner ist`, 'An beiden Stellen, weil G′ = 0 gilt'], explain: `G″(${A.b}) = ${h.fmt(-A.g)} < 0 → Maximum. G″(${A.a}) = ${A.g} > 0 → Minimum.` },
+          { type: 'mc', label: 'Gewinnkurve lesen', q: `Welcher Punkt zeigt ${PQ[0]}?`, viz: { kind: 'curves', title: 'Gewinnfunktion G(x)', yl: 'Gewinn', x: [0, 10], y: [-40, 125], series: [{ name: '0', color: '#94a3b8', pts: [[0, 0], [9.7, 0]] }, { name: '', color: '#059669', pts: X.map(x => [x, G(x)]) }].concat(pt.map((q, i) => ({ name: nr[i], color: '#b91c1c', dot: true, pts: [q] }))) }, right: 'Punkt ' + nr[PQ[1]], wrong: nr.filter((_, i) => i !== PQ[1]).sort().map(x => 'Punkt ' + x), explain: PQ[2] },
+          frage(r, 'Gewinnmaximum verstehen', ZG),
+          { type: 'mc', label: 'Erlös und Gewinn aufstellen', q: EF[0], right: EF[1], wrong: EF[2], explain: EF[3] }
         ],
         boss: {
-          title: hof,
-          text: `«${hof}» verkauft als Preisnehmer und erhält CHF ${D.p} pro Kiste. Die Kostenfunktion (x = Kisten pro Tag) lautet K(x) = ${poly(D.K)}.`,
+          title: hof, text: `«${hof}» ist Preisnehmer und sucht die gewinnmaximale Menge (Kisten pro Tag). Die Rechnung ist schon gemacht: G′(x) = 0 ergibt x₁ = ${dt ? D.b : D.a} und x₂ = ${dt ? D.a : D.b}. Die zweite Ableitung liefert G″(${D.a}) = ${D.g} und G″(${D.b}) = ${h.fmt(-D.g)}.`,
           parts: [
-            { type: 'num', label: 'Tresor: Menge', q: 'Berechnet die gewinnmaximale Menge.', answer: D.x2, unit: 'Kisten', tol: 0.02, explain: `G′(x) = ${poly([0, -3 * D.a, 2 * D.b, D.p - D.c])} = 0 → x₁ = ${D.x1}, x₂ = ${D.x2}.` },
-            { type: 'mc', label: 'Tresor: Nachweis', q: 'Wie lautet der Nachweis mit der zweiten Ableitung an dieser Stelle?', right: `G″ = ${h.fmt(gg)} → Maximum`, wrong: [`G″ = ${h.fmt(gs)} → Minimum`, `G″ = ${h.fmt(gg)} → Minimum`, 'G″ = 0 → Maximum'], explain: `G″(x) = ${poly([0, 0, -6 * D.a, 2 * D.b])}; G″(${D.x2}) = ${h.fmt(gg)} < 0.` },
-            { type: 'num', label: 'Tresor: Gewinn', q: 'Wie hoch ist der maximale Gewinn pro Tag?', answer: D.max, unit: 'CHF', tol: 0.02, explain: `G(${D.x2}) = ${geld(D.max)}` },
-            { type: 'mc', label: 'Tresor: höhere Fixkosten', q: `Die Miete steigt um CHF ${inc} pro Tag. Was gilt kurzfristig?`, right: `Menge unverändert, Gewinn um CHF ${inc} tiefer`, wrong: [`Menge sinkt, Gewinn um CHF ${inc} tiefer`, 'Menge steigt, um die Miete zu decken', 'Menge und Gewinn bleiben unverändert'], explain: 'Fixkosten beeinflussen den Mengenentscheid nicht, sie senken nur den Gewinn.' }
+            { type: 'mc', label: 'Tresor: erste Ableitung', q: 'Weshalb wurde G′(x) gleich null gesetzt?', right: 'Im Maximum ist die Steigung der Gewinnfunktion null', wrong: ['Im Maximum ist der Gewinn null', 'Im Maximum sind die Kosten null', 'So erhält man die Fixkosten'], explain: 'G′(x) ist die Steigung von G(x). Am höchsten Punkt ist sie null.' },
+            { type: 'num', label: 'Tresor: Menge', q: 'Wie viele Kisten soll der Betrieb pro Tag verkaufen?', answer: D.b, unit: 'Kisten', tol: 0.005, explain: `G″(${D.b}) < 0 → Maximum bei ${D.b} Kisten. Bei ${D.a} liegt ein Minimum.` },
+            { type: 'mc', label: 'Tresor: zweite Ableitung', q: 'Was sagt eine negative zweite Ableitung an dieser Stelle aus?', right: 'Die Steigung wechselt von plus zu minus, also liegt ein Maximum vor', wrong: ['Die Steigung wechselt von minus zu plus, also liegt ein Minimum vor', 'Der Gewinn ist an dieser Stelle negativ', 'Die Grenzkosten sind an dieser Stelle negativ'], explain: 'Vor dem Maximum steigt der Gewinn, danach sinkt er.' },
+            { type: 'mc', label: 'Tresor: höhere Fixkosten', q: `Die Miete steigt um CHF ${inc} pro Tag. Was gilt kurzfristig?`, right: `Gleiche Menge, Gewinn um CHF ${inc} tiefer`, wrong: ['Kleinere Menge, gleicher Gewinn', 'Grössere Menge, um die Miete zu decken', 'Menge und Gewinn bleiben gleich'], explain: 'Fixkosten fallen beim Ableiten weg. Sie ändern nur den Gewinn, nicht die beste Menge.' }
           ]
         }
       };
@@ -3723,42 +3707,36 @@ window.GAME = {
     ['Was bedeutet ein Normalgewinn?', 'Alle Opportunitätskosten sind gerade gedeckt', ['Das Unternehmen verdient gar nichts', 'Der Buchgewinn ist null', 'Der Gewinn ist so hoch wie im Vorjahr'], 'Der ökonomische Gewinn ist dann null.'],
     ['Wie geht man bei Entscheidungen mit sunk costs um?', 'Man ignoriert sie', ['Man verteilt sie auf die nächsten Jahre', 'Man zählt sie zu den Grenzkosten', 'Man erhöht deswegen den Preis'], 'Sie sind angefallen und nicht rückholbar.']
   ];
+  const KA = [
+    ['Eine Gründerin verzichtet auf den Lohn aus ihrer früheren Stelle', 0, 'Opportunitätskosten ohne Zahlungsfluss.'], ['Das eingebrachte Eigenkapital bringt auf der Bank keinen Zins mehr', 0, 'Entgangener Zins: kein Zahlungsfluss, aber Opportunitätskosten.'], ['Der Inhaber nutzt sein eigenes Lokal, das er sonst vermieten könnte', 0, 'Entgangene Mieteinnahmen sind Opportunitätskosten.'],
+    ['Das Unternehmen überweist die Monatslöhne', 1, 'Tatsächliche Auszahlung.'], ['Die Rechnung für das Material wird bezahlt', 1, 'Tatsächliche Auszahlung.'], ['Das Café bezahlt die Stromrechnung', 1, 'Tatsächliche Auszahlung.'],
+    ['Geld für ein gescheitertes Projekt ist ausgegeben und nicht rückholbar', 2, 'Angefallen und nicht rückholbar: für Entscheidungen ignorieren.'], ['Die Anzahlung für einen Messestand ist bezahlt und verfällt in jedem Fall', 2, 'Das Geld ist so oder so weg.']];
   P.push({
     id: 'M5', topic: 'L', title: 'Skalenerträge & implizite Kosten', icon: '🍕',
     build(r, h) {
-      const biz = r.pick([['eine Velowerkstatt', 'Velowerkstatt'], ['ein Café', 'Café'], ['ein Grafikstudio', 'Grafikstudio'], ['einen Blumenladen', 'Blumenladen'], ['eine Siebdruckerei', 'Siebdruckerei']]), pers = r.int(1, 3), lohn = r.int(44, 78) * 1000, ek = r.int(2, 12) * 10000, zi = r.pick([2, 3, 4, 5]), zins = ek * zi / 100;
-      const W1 = ['', 'Eine Gründerin', 'Zwei Freundinnen', 'Drei Freunde'][pers], LT = pers === 1 ? `Als Angestellte würde sie CHF ${h.fmt(lohn)} verdienen.` : `Als Angestellte würden alle ${pers === 2 ? 'beide' : 'drei'} je CHF ${h.fmt(lohn)} verdienen.`;
-      const opp = pers * lohn + zins; let buch = Math.round(opp * r.pick([0.4, 0.55, 0.7, 0.85, 1.1, 1.2, 1.35]) / 1000) * 1000; if (buch === opp) buch += 2000; const oek = buch - opp;
-      const l2 = r.int(44, 80) * 1000, p2 = r.int(2, 3), e2 = r.int(2, 15) * 10000, z2 = r.pick([2, 3, 4, 5]);
-      // Skalenerträge
-      const ty = r.int(0, 3), f = r.pick([2, 3]), q0 = r.int(8, 60) * 50, q1 = ty === 0 ? Math.round(q0 * f * r.pick([1.2, 1.3, 1.4]) / 10) * 10 : ty === 1 ? q0 * f : Math.round(q0 * f * r.pick([0.7, 0.8, 0.85]) / 10) * 10;
-      const SO = ['Zunehmende Skalenerträge', 'Konstante Skalenerträge', 'Abnehmende Skalenerträge', 'Abnehmendes Grenzprodukt (kurze Frist)'], fw = f === 2 ? 'verdoppelt' : 'verdreifacht';
-      const betr = r.pick(['Brauerei', 'Bäckerei', 'Möbelfabrik', 'Schokoladenfabrik', 'Gärtnerei']);
-      // sunk costs
-      const s0 = r.int(4, 30) * 10000, co = r.int(2, 20) * 10000, ja = r.chance(0.5), re = ja ? co + r.int(1, 6) * 10000 : Math.max(10000, co - r.int(1, 6) * 10000), re2 = re === co ? co + 10000 : re, gut = re2 > co;
-      const SC = [`Weiterbauen, weil CHF ${h.fmt(re2)} mehr sind als CHF ${h.fmt(co)}`, `Abbrechen, weil CHF ${h.fmt(re2)} weniger sind als CHF ${h.fmt(co)}`];
-      const scR = gut ? SC[0] : SC[1], scW = [`Weiterbauen, weil sonst die CHF ${h.fmt(s0)} verloren wären`, gut ? `Abbrechen, weil total CHF ${h.fmt(s0 + co)} ausgegeben würden` : 'Weiterbauen, denn begonnene Projekte soll man immer beenden', `Zuerst die CHF ${h.fmt(s0)} zurückverdienen, dann entscheiden`];
-      // Boss
-      const pz = r.pick(['Pizzeria Vesuvio', 'Burgerlokal Grillwerk', 'Ramenbar Kaito', 'Falafelstand Cedar']), U = pz.startsWith('Pizzeria') ? 'Pizzas' : pz.startsWith('Burger') ? 'Burger' : pz.startsWith('Ramen') ? 'Ramen' : 'Falafeln';
-      const qa = r.int(8, 16) * 250, qb = qa * 2, qc = qa * 3 + r.int(1, 4) * 250, tb = r.int(8, 14), ta = tb + r.int(2, 4), tc = tb + r.int(1, 2), mp = ta + r.int(1, 3), nf = qb + r.int(1, 3) * 250;
+      const KT = ['Implizite Kosten', 'Explizite Kosten', 'Sunk costs', 'Variable Kosten pro Stück'], ka = r.pick(KA);
+      const ty = r.int(0, 3), q0 = r.int(1, 9) * 100, q1 = ty === 0 ? q0 * 3 : ty === 1 ? q0 * 2 : q0 * 1.5, betr = r.pick(['Brauerei', 'Bäckerei', 'Möbelfabrik', 'Schokoladenfabrik', 'Gärtnerei']);
+      const SO = ['Zunehmende Skalenerträge', 'Konstante Skalenerträge', 'Abnehmende Skalenerträge', 'Abnehmendes Grenzprodukt (kurze Frist)'];
+      const buch = r.int(3, 9) * 10000, lo = buch + r.pick(buch === 30000 ? [-2, -1, 1, 2] : buch === 20000 ? [1] : [-2, -1, 1, 2]) * 10000, oe = buch - lo, biz = r.pick(['ein Café', 'eine Velowerkstatt', 'einen Blumenladen', 'ein Grafikstudio']), wer = r.pick(['Lea', 'Amir', 'Nina', 'Jonas']);
+      const s0 = r.int(3, 9) * 10000, co = r.int(2, 6) * 10000, gut = r.chance(0.5), re = gut ? co + r.int(1, 3) * 10000 : co - 10000;
+      const pz = r.pick([['Pizzeria Vesuvio', 'Pizzas'], ['Burgerlokal Grillwerk', 'Burger'], ['Ramenbar Kaito', 'Ramen']]), tb = r.int(8, 14), ta = tb + r.int(2, 4), tc = tb + 1, mp = ta + r.int(1, 3), qa = r.int(2, 4) * 500, qb = qa * 2, qc = qa * 3 + 500, nf = qb + 500;
       return {
         word: 'SUNKCOSTS', riddle: 'Zwei englische Wörter, ohne Leerschlag geschrieben: bereits angefallene Kosten, die man nicht mehr zurückholen kann.',
         tasks: [
-          { type: 'num', label: 'Ökonomischer Gewinn', q: `${W1} ${pers === 1 ? 'führt' : 'führen'} ${biz[0]}. Buchgewinn: CHF ${h.fmt(buch)} (ohne eigenen Lohn). ${LT} Das eingebrachte Eigenkapital von CHF ${h.fmt(ek)} hätte anderswo ${zi} % Zins gebracht. Wie hoch ist der ökonomische Gewinn oder Verlust? (Betrag ohne Vorzeichen)`, answer: Math.abs(oek), unit: 'CHF', explain: `Implizite Kosten: ${pers > 1 ? pers + ' × ' : ''}${h.fmt(lohn)} + ${h.fmt(zins)} = ${h.fmt(opp)}. ${h.fmt(buch)} − ${h.fmt(opp)} = ${h.fmt(oek)} → ökonomischer ${oek > 0 ? 'Gewinn' : 'Verlust'}.` },
-          { type: 'mc', label: 'Skalenerträge erkennen', q: ty === 3 ? `Eine ${betr} ${fw} ihr Personal, Räume und Maschinen bleiben gleich. Die Tagesproduktion steigt von ${h.fmt(q0)} auf ${h.fmt(q1)} Stück. Was liegt vor?` : `Eine ${betr} ${fw} alle Ressourcen (Personal, Räume, Maschinen). Die Tagesproduktion steigt von ${h.fmt(q0)} auf ${h.fmt(q1)} Stück. Was liegt vor?`, right: SO[ty], wrong: SO.filter((_, i) => i !== ty), explain: ty === 3 ? 'Nur ein Input wurde erhöht: Es geht um das Grenzprodukt, nicht um Skalenerträge.' : `Input × ${f}, Output × ${r2(q1 / q0)} → ${SO[ty]}.` },
-          { type: 'mc', label: 'Entscheiden mit sunk costs', q: `Ein Freizeitpark hat CHF ${h.fmt(s0)} in eine halbfertige Minigolfanlage gesteckt; das Geld ist nicht mehr rückholbar. Die Fertigstellung kostet noch CHF ${h.fmt(co)}, danach sind insgesamt CHF ${h.fmt(re2)} Einnahmen zu erwarten (keine weiteren Kosten). Was ist richtig?`, right: scR, wrong: scW, explain: `Die CHF ${h.fmt(s0)} sind sunk costs und zu ignorieren. Es zählt nur der Vergleich ${h.fmt(re2)} gegen ${h.fmt(co)}.` },
-          { type: 'num', label: 'Normalgewinn berechnen', q: `${p2 === 2 ? 'Zwei' : 'Drei'} Kolleginnen gründen ein Startup. Angestellt würde jede CHF ${h.fmt(l2)} im Jahr verdienen. Auf dem Eigenkapital von total CHF ${h.fmt(e2)} entgehen ihnen ${z2} % Zins. Ab welchem Buchgewinn (ohne eigene Löhne) lohnt sich das Startup ökonomisch?`, answer: p2 * l2 + e2 * z2 / 100, unit: 'CHF', explain: `Normalgewinn = ${p2} × ${h.fmt(l2)} + ${z2} % von ${h.fmt(e2)} = ${h.fmt(p2 * l2)} + ${h.fmt(e2 * z2 / 100)} = CHF ${h.fmt(p2 * l2 + e2 * z2 / 100)}.` },
+          { type: 'mc', label: 'Skalenerträge erkennen', q: ty === 3 ? `Eine ${betr} verdoppelt nur ihr Personal, Räume und Maschinen bleiben gleich. Die Produktion steigt von ${q0} auf ${q1} Stück. Was liegt vor?` : `Eine ${betr} verdoppelt alle Ressourcen (Personal, Räume, Maschinen). Die Produktion steigt von ${q0} auf ${h.fmt(q1)} Stück. Was liegt vor?`, right: SO[ty], wrong: SO.filter((_, i) => i !== ty), explain: ty === 3 ? 'Nur ein Input wurde erhöht: Es geht um das Grenzprodukt, nicht um Skalenerträge.' : `Doppelter Einsatz, ${['dreifacher', 'doppelter', 'nur anderthalbfacher'][ty]} Output.` },
+          { type: 'mc', label: 'Kostenarten unterscheiden', q: `Um welche Kosten handelt es sich? «${ka[0]}.»`, right: KT[ka[1]], wrong: KT.filter((_, i) => i !== ka[1]), explain: ka[2] },
+          { type: 'mc', label: 'Ökonomischer Gewinn', q: `${wer} führt ${biz}. Der Buchgewinn beträgt CHF ${h.fmt(buch)}. In einer Anstellung hätte ${wer} CHF ${h.fmt(lo)} verdient. Was gilt ökonomisch?`, right: `${oe > 0 ? 'Gewinn' : 'Verlust'} von CHF ${h.fmt(Math.abs(oe))}`, wrong: [`${oe > 0 ? 'Verlust' : 'Gewinn'} von CHF ${h.fmt(Math.abs(oe))}`, `Gewinn von CHF ${h.fmt(buch)}`, `Gewinn von CHF ${h.fmt(buch + lo)}`], explain: `Buchgewinn − entgangener Lohn = ${h.fmt(buch)} − ${h.fmt(lo)} = ${h.fmt(oe)}.` },
+          { type: 'mc', label: 'Entscheiden mit sunk costs', q: `Für ein Projekt sind CHF ${h.fmt(s0)} ausgegeben und nicht rückholbar. Die Fertigstellung kostet noch CHF ${h.fmt(co)} und bringt CHF ${h.fmt(re)} ein. Was ist richtig?`, right: gut ? 'Fertigstellen: Die Einnahmen sind höher als die restlichen Kosten' : 'Abbrechen: Die Einnahmen sind tiefer als die restlichen Kosten', wrong: [gut ? 'Abbrechen: Es wurde schon zu viel ausgegeben' : 'Fertigstellen: Sonst wäre das ausgegebene Geld verloren', 'Fertigstellen: Begonnene Projekte beendet man immer', 'Es spielt keine Rolle, das Geld ist sowieso weg'], explain: `Die CHF ${h.fmt(s0)} sind sunk costs. Es zählt nur ${h.fmt(re)} gegen ${h.fmt(co)}.` },
           frage(r, 'Lange Frist verstehen', LF)
         ],
         boss: {
-          title: `Soll «${pz}» wachsen?`,
-          text: `«${pz}» verkauft zum Marktpreis von CHF ${mp} (vollständige Konkurrenz). Im Quartier lassen sich zu diesem Preis höchstens ${h.fmt(nf)} ${U} pro Monat absetzen. Geprüft werden drei Betriebsgrössen.`,
+          title: `Soll «${pz[0]}» wachsen?`, text: `«${pz[0]}» verkauft zum Marktpreis von CHF ${mp} (vollständige Konkurrenz). Im Quartier lassen sich höchstens ${h.fmt(nf)} ${pz[1]} pro Monat absetzen. Geprüft werden drei Betriebsgrössen.`,
           viz: { kind: 'table', title: 'Betriebsgrössen', head: ['Variante', 'Menge pro Monat', 'Ø Gesamtkosten (CHF)'], rows: [['A (heute)', qa, ta], ['B', qb, tb], ['C', qc, tc]] },
           parts: [
-            { type: 'mc', label: 'Tresor: Skalenerträge', q: 'Welche Skalenerträge liegen bei den Schritten A → B und B → C vor?', right: 'A → B zunehmend, B → C abnehmend', wrong: ['A → B abnehmend, B → C zunehmend', 'A → B zunehmend, B → C zunehmend', 'A → B konstant, B → C abnehmend'], explain: `Die Ø Gesamtkosten sinken von ${ta} auf ${tb} und steigen dann auf ${tc}.` },
-            { type: 'num', label: 'Tresor: Gewinn B', q: 'Wie hoch ist der Gewinn pro Monat bei Variante B?', answer: (mp - tb) * qb, unit: 'CHF', explain: `(${mp} − ${tb}) × ${h.fmt(qb)} = CHF ${h.fmt((mp - tb) * qb)}` },
-            { type: 'mc', label: 'Tresor: Empfehlung', q: 'Welche Empfehlung ist am besten begründet?', right: 'B: tiefste Ø Gesamtkosten, und die Menge findet Absatz', wrong: ['C: Die grösste Menge bringt immer den grössten Gewinn', 'A: Wer klein bleibt, hat immer die tiefsten Kosten', 'C: Dort liegen zunehmende Skalenerträge vor'], explain: `C übersteigt die Nachfrage von ${h.fmt(nf)} und ist pro Stück teurer als B.` },
-            { type: 'num', label: 'Tresor: langfristiger Preis', q: 'Auf welchen Preis sinkt der Marktpreis langfristig, wenn B die kostengünstigste Betriebsgrösse ist?', answer: tb, unit: 'CHF', tol: 0.005, explain: `Gewinne locken neue Anbieter an, bis der Preis dem Minimum der Ø Gesamtkosten entspricht: CHF ${tb}.` }
+            { type: 'mc', label: 'Tresor: Skalenerträge', q: 'Welche Skalenerträge liegen beim Schritt von A zu B vor?', right: 'Zunehmende, weil die Ø Gesamtkosten sinken', wrong: ['Abnehmende, weil die Ø Gesamtkosten sinken', 'Konstante, weil sich die Menge verdoppelt', 'Zunehmende, weil die Ø Gesamtkosten steigen'], explain: `Die Ø Gesamtkosten sinken von ${ta} auf ${tb}.` },
+            { type: 'num', label: 'Tresor: Gewinn pro Stück', q: 'Wie hoch ist der Gewinn pro Stück bei Variante B?', answer: mp - tb, unit: 'CHF', tol: 0.005, explain: `Preis − Ø Gesamtkosten = ${mp} − ${tb} = CHF ${mp - tb}` },
+            { type: 'mc', label: 'Tresor: Empfehlung', q: 'Welche Empfehlung ist am besten begründet?', right: 'B: tiefste Ø Gesamtkosten, und die Menge findet Absatz', wrong: ['C: Die grösste Menge bringt immer den grössten Gewinn', 'A: Wer klein bleibt, hat immer die tiefsten Kosten', 'C: Dort sind die Ø Gesamtkosten am tiefsten'], explain: `C übersteigt die Nachfrage von ${h.fmt(nf)} und ist pro Stück teurer als B.` },
+            { type: 'mc', label: 'Tresor: lange Frist', q: 'Was geschieht langfristig, wenn die Anbieter in diesem Markt Gewinne erzielen?', right: 'Neue Anbieter treten ein, der Preis sinkt', wrong: ['Neue Anbieter treten ein, der Preis steigt', 'Anbieter treten aus, der Preis sinkt', 'Nichts, die Gewinne bleiben bestehen'], explain: 'Gewinne locken Anbieter an, bis der Preis dem Minimum der Ø Gesamtkosten entspricht.' }
           ]
         }
       };
@@ -3778,31 +3756,28 @@ window.GAME = {
   P.push({
     id: 'M6', topic: 'L', title: 'Markteintritt & Null-Gewinn', icon: '🎾',
     build(r, h) {
-      const MK = [['Padelhallen', 'Courtstunden', 'Padelhalle'], ['Pizzerien', 'Pizzas', 'Pizzeria'], ['Bubble-Tea-Läden', 'Bubble Teas', 'Bubble-Tea-Laden'], ['Waschsalons', 'Waschgänge', 'Waschsalon'], ['Fitnessstudios', 'Tageseintritte', 'Fitnessstudio']];
-      function m() { const x = r.pick(MK), atc = r.int(8, 30), s = r.pick([1, 1, 2]), ns = r.int(6, 14), a = atc + s * ns, q = r.int(4, 24) * 50, few = r.int(2, ns - 2), many = ns + r.int(1, 4); return { x, atc, s, ns, a, q, few, many, f: `Preis = ${a} − ${s === 1 ? '' : s + ' · '}n` }; }
-      const A = m(), B = m(), C = m(), hoch = r.chance(0.5), n = hoch ? A.few : A.many, pA = A.a - A.s * n, gA = (pA - A.atc) * A.q;
-      const gw = r.chance(0.5), mk = r.pick(MK);
-      const K1 = 'Gewinn → Markteintritte → Angebot steigt → Preis sinkt → Null-Gewinn', K2 = 'Verlust → Marktaustritte → Angebot sinkt → Preis steigt → Kostendeckung';
-      const kW = gw ? ['Gewinn → Markteintritte → Angebot sinkt → Preis steigt → noch mehr Gewinn', 'Gewinn → Marktaustritte → Angebot steigt → Preis sinkt → Null-Gewinn', 'Gewinn → Markteintritte → Ø Gesamtkosten steigen → Preis steigt → Null-Gewinn'] : ['Verlust → Marktaustritte → Angebot steigt → Preis sinkt → noch mehr Verlust', 'Verlust → Markteintritte → Angebot steigt → Preis steigt → Kostendeckung', 'Verlust → Marktaustritte → Nachfrage sinkt → Preis sinkt → Null-Gewinn'];
-      const t1 = r.int(9, 30), dp = r.int(1, 8), lage = r.int(0, 2), pr = lage === 0 ? t1 + dp : lage === 1 ? Math.max(1, t1 - dp) : t1, LO = ['Neue Anbieter treten ein, der Preis sinkt', 'Anbieter treten aus, der Preis steigt', 'Es gibt weder Ein- noch Austritte, alle erzielen einen Normalgewinn', 'Alle Anbieter erhöhen ihre Preise'];
-      const pC1 = C.a - C.s * C.few, pC2 = C.a - C.s * C.many, ort = r.pick(['Seefeld', 'Altstadt', 'Neudorf', 'Rosengarten']);
+      const MK = ['Padelhallen', 'Pizzerien', 'Bubble-Tea-Läden', 'Waschsalons', 'Fitnessstudios'], mk = r.pick(MK), gw = r.chance(0.5);
+      const K1 = 'Gewinn → Markteintritte → Angebot steigt → Preis sinkt', K2 = 'Verlust → Marktaustritte → Angebot sinkt → Preis steigt';
+      const kW = gw ? ['Gewinn → Markteintritte → Angebot sinkt → Preis steigt', 'Gewinn → Marktaustritte → Angebot steigt → Preis sinkt', 'Gewinn → Markteintritte → Angebot steigt → Preis steigt'] : ['Verlust → Marktaustritte → Angebot steigt → Preis sinkt', 'Verlust → Markteintritte → Angebot sinkt → Preis steigt', 'Verlust → Marktaustritte → Angebot sinkt → Preis sinkt'];
+      const t1 = r.int(9, 30), dp = r.int(1, 8), lage = r.int(0, 2), pr = lage === 0 ? t1 + dp : lage === 1 ? t1 - dp : t1, LO = ['Neue Anbieter treten ein, der Preis sinkt', 'Anbieter treten aus, der Preis steigt', 'Es gibt weder Ein- noch Austritte', 'Alle Anbieter erhöhen ihre Preise'];
+      const gA = r.int(8, 25), gP = gA + r.int(1, 9), gQ = r.pick([100, 200, 1000]);
+      const nA = r.int(8, 20), nS = r.int(4, 15), cA = r.int(8, 20), cS = r.int(6, 14), cF = r.int(2, cS - 2), cM = cS + r.int(1, 4), ort = r.pick(['Seefeld', 'Altstadt', 'Neudorf', 'Rosengarten']), bk = r.pick(MK);
       return {
         word: 'POLYPOL', riddle: 'Anderes Wort für vollständige Konkurrenz: viele Anbieter, viele Nachfrager, homogenes Gut.',
         tasks: [
-          { type: 'num', label: 'Gewinn pro Anbieter', q: `${A.x[0]} in einer Stadt: Jeder Anbieter verkauft ${h.fmt(A.q)} ${A.x[1]} pro Monat, die Ø Gesamtkosten betragen CHF ${A.atc}. Der Marktpreis hängt von der Zahl der Anbieter ab: ${A.f}. Wie hoch ist der Gewinn oder Verlust pro Anbieter bei n = ${n}? (Betrag ohne Vorzeichen)`, answer: Math.abs(gA), unit: 'CHF', explain: `Preis = ${pA}. (${pA} − ${A.atc}) × ${h.fmt(A.q)} = ${h.fmt(gA)} → ${gA > 0 ? 'Gewinn' : 'Verlust'}.` },
-          { type: 'num', label: 'Langfristige Anbieterzahl', q: `Markt für ${B.x[1]}: ${B.f} (n = Anzahl Anbieter). Die Ø Gesamtkosten betragen CHF ${B.atc}. Wie viele Anbieter gibt es im langfristigen Gleichgewicht?`, answer: B.ns, unit: 'Anbieter', tol: 0.005, explain: `Null-Gewinn: Preis = Ø Gesamtkosten → ${B.a} − ${B.s === 1 ? '' : B.s}n = ${B.atc} → n = ${B.ns}.` },
-          { type: 'mc', label: 'Wirkungskette', q: `In einem Markt mit vielen ${mk[0]} erzielen die Anbieter derzeit ökonomische ${gw ? 'Gewinne' : 'Verluste'}. Welche Wirkungskette stimmt?`, right: gw ? K1 : K2, wrong: kW, explain: gw ? 'Gewinne locken neue Anbieter an, bis der Preis den Ø Gesamtkosten entspricht.' : 'Anbieter treten aus, bis der Preis die Ø Gesamtkosten wieder deckt.' },
-          { type: 'mc', label: 'Ein- oder Austritt', q: `Vollständige Konkurrenz: Der Marktpreis beträgt CHF ${pr}, das Minimum der Ø Gesamtkosten liegt bei CHF ${t1} (inklusive Lohn und Kapitalverzinsung der Inhaber). Was geschieht langfristig?`, right: LO[lage], wrong: LO.filter((_, i) => i !== lage), explain: lage === 0 ? `${pr} > ${t1}: Gewinne locken Anbieter an.` : lage === 1 ? `${pr} < ${t1}: Verluste führen zu Austritten.` : 'Preis = Minimum der Ø Gesamtkosten: Null-Gewinn, also Normalgewinn.' },
-          frage(r, 'Vollständige Konkurrenz', VK)
+          { type: 'mc', label: 'Wirkungskette', q: `In einem Markt mit vielen ${mk} erzielen die Anbieter ökonomische ${gw ? 'Gewinne' : 'Verluste'}. Welche Wirkungskette stimmt?`, right: gw ? K1 : K2, wrong: kW, explain: gw ? 'Gewinne locken Anbieter an, bis der Preis den Ø Gesamtkosten entspricht.' : 'Anbieter treten aus, bis der Preis die Ø Gesamtkosten wieder deckt.' },
+          { type: 'mc', label: 'Ein- oder Austritt', q: `Vollständige Konkurrenz: Der Marktpreis beträgt CHF ${pr}, das Minimum der Ø Gesamtkosten liegt bei CHF ${t1}. Was geschieht langfristig?`, right: LO[lage], wrong: LO.filter((_, i) => i !== lage), explain: lage === 0 ? `${pr} > ${t1}: Gewinne locken Anbieter an.` : lage === 1 ? `${pr} < ${t1}: Verluste führen zu Austritten.` : 'Preis = Minimum der Ø Gesamtkosten: Null-Gewinn, also Normalgewinn.' },
+          frage(r, 'Vollständige Konkurrenz', VK),
+          { type: 'num', label: 'Gewinn berechnen', q: `Der Marktpreis beträgt CHF ${gP}, die Ø Gesamtkosten betragen CHF ${gA}. Ein Anbieter verkauft ${h.fmt(gQ)} Stück. Wie hoch ist sein Gewinn?`, answer: (gP - gA) * gQ, unit: 'CHF', tol: 0.005, explain: `(${gP} − ${gA}) × ${h.fmt(gQ)} = CHF ${h.fmt((gP - gA) * gQ)}.` },
+          { type: 'num', label: 'Langfristige Anbieterzahl', q: `In einem Markt gilt: Preis = ${nA + nS} − n (n = Anzahl Anbieter). Die Ø Gesamtkosten betragen CHF ${nA}. Wie viele Anbieter bleiben langfristig, wenn der Gewinn null ist?`, answer: nS, unit: 'Anbieter', tol: 0.005, explain: `Null-Gewinn: Preis = Ø Gesamtkosten → ${nA + nS} − n = ${nA} → n = ${nS}.` }
         ],
         boss: {
-          title: `Boom im Quartier ${ort}`,
-          text: `${C.x[0]} boomen im Quartier ${ort}. Jeder Anbieter verkauft ${h.fmt(C.q)} ${C.x[1]} pro Monat. Die Ø Gesamtkosten betragen CHF ${C.atc} (inklusive Lohn und Kapitalverzinsung der Inhaber). Es gilt ${C.f} (n = Anzahl Anbieter). Zu Beginn gibt es ${C.few} Anbieter. Weil sie gut verdienen, werden es rasch ${C.many}.`,
+          title: `Boom im Quartier ${ort}`, text: `${bk} boomen im Quartier ${ort}. Der Preis hängt von der Anzahl Anbieter ab: Preis = ${cA + cS} − n. Die Ø Gesamtkosten betragen CHF ${cA} (inklusive Lohn und Kapitalverzinsung der Inhaber). Zu Beginn gibt es ${cF} Anbieter, nach dem Boom sind es ${cM}.`,
           parts: [
-            { type: 'num', label: 'Tresor: Gewinn zu Beginn', q: `Wie hoch ist der Gewinn pro Anbieter zu Beginn (n = ${C.few})?`, answer: (pC1 - C.atc) * C.q, unit: 'CHF', explain: `Preis ${pC1}; (${pC1} − ${C.atc}) × ${h.fmt(C.q)} = CHF ${h.fmt((pC1 - C.atc) * C.q)}` },
-            { type: 'num', label: 'Tresor: Verlust nach dem Boom', q: `Wie hoch ist der Verlust pro Anbieter bei n = ${C.many}? (Betrag ohne Vorzeichen)`, answer: (C.atc - pC2) * C.q, unit: 'CHF', explain: `Preis ${pC2}; (${pC2} − ${C.atc}) × ${h.fmt(C.q)} = ${h.fmt((pC2 - C.atc) * C.q)}` },
-            { type: 'num', label: 'Tresor: Gleichgewicht', q: 'Bei wie vielen Anbietern pendelt sich der Markt langfristig ein?', answer: C.ns, unit: 'Anbieter', tol: 0.005, explain: `${C.a} − ${C.s === 1 ? '' : C.s}n = ${C.atc} → n = ${C.ns}` },
-            { type: 'mc', label: 'Tresor: Null-Gewinn', q: 'Weshalb machen diese Anbieter trotz Null-Gewinn weiter?', right: 'Lohn und Kapitalverzinsung sind in den Kosten schon enthalten', wrong: ['Sie hoffen, dass neue Anbieter eintreten und der Preis steigt', 'Sie verdienen nichts, dürfen aber nicht schliessen', 'Die Fixkosten fallen langfristig immer an'], explain: 'Null-Gewinn heisst Normalgewinn: Die Opportunitätskosten sind gedeckt.' }
+            { type: 'num', label: 'Tresor: Preis zu Beginn', q: `Wie hoch ist der Preis zu Beginn (n = ${cF})?`, answer: cA + cS - cF, unit: 'CHF', tol: 0.005, explain: `${cA + cS} − ${cF} = CHF ${cA + cS - cF}` },
+            { type: 'mc', label: 'Tresor: weshalb der Boom', q: 'Weshalb kommen zu Beginn so viele neue Anbieter dazu?', right: 'Der Preis liegt über den Ø Gesamtkosten, es gibt Gewinne', wrong: ['Der Preis liegt unter den Ø Gesamtkosten, es gibt Verluste', 'Die Fixkosten sind null', 'Die bisherigen Anbieter treten aus'], explain: `${cA + cS - cF} > ${cA}` },
+            { type: 'mc', label: 'Tresor: nach dem Boom', q: `Bei ${cM} Anbietern beträgt der Preis noch CHF ${cA + cS - cM}. Was geschieht danach?`, right: 'Verluste: Einige Anbieter treten aus, der Preis steigt wieder', wrong: ['Gewinne: Weitere Anbieter treten ein, der Preis sinkt weiter', 'Null-Gewinn: Alles bleibt, wie es ist', 'Verluste: Weitere Anbieter treten ein, der Preis steigt'], explain: `${cA + cS - cM} < ${cA}: Die Ø Gesamtkosten sind nicht gedeckt.` },
+            { type: 'mc', label: 'Tresor: Null-Gewinn', q: 'Langfristig ist der Gewinn null. Weshalb machen die verbleibenden Anbieter weiter?', right: 'Lohn und Kapitalverzinsung sind in den Kosten schon enthalten', wrong: ['Sie hoffen auf weitere Markteintritte', 'Sie verdienen nichts, dürfen aber nicht schliessen', 'Die Fixkosten fallen langfristig immer an'], explain: 'Null-Gewinn heisst Normalgewinn: Die Opportunitätskosten sind gedeckt.' }
           ]
         }
       };
@@ -3999,8 +3974,8 @@ window.GAME = {
   }
   function vizCurves(v) {
     const W = 340, Hh = 210, l = 34, b = 26, t = 10, rr = 22, X = x => l + (W - l - rr) * (x - v.x[0]) / (v.x[1] - v.x[0]), Y = y => Hh - b - (Hh - b - t) * (y - v.y[0]) / (v.y[1] - v.y[0]);
-    const lines = v.series.map(s => { const p = s.pts.filter(q => q[1] <= v.y[1] && q[1] >= v.y[0]), e = p[p.length - 1]; return `<polyline points="${p.map(q => X(q[0]).toFixed(1) + ',' + Y(q[1]).toFixed(1)).join(' ')}" fill="none" stroke="${s.color}" stroke-width="3" stroke-linejoin="round"/><text x="${(X(e[0]) + 5).toFixed(1)}" y="${(Y(e[1]) + 4 + (s.dy || 0)).toFixed(1)}" class="cvn" fill="${s.color}">${esc(s.name)}</text>`; }).join('');
-    return `<div class="viz"><div class="viz-t">📈 ${esc(v.title || '')}</div><svg viewBox="0 0 ${W} ${Hh}" class="bars"><path d="M${l} ${t}V${Hh - b}H${W - 8}" fill="none" stroke="#64748b" stroke-width="1.5"/><text x="${l - 4}" y="${t + 2}" class="cvx" text-anchor="end">${esc(v.yl || 'CHF')}</text><text x="${W - 8}" y="${Hh - 8}" class="cvx" text-anchor="end">${esc(v.xl || 'Menge')}</text>${lines}</svg></div>`;
+    const lines = v.series.map(s => { const p = s.pts.filter(q => q[1] <= v.y[1] && q[1] >= v.y[0]), e = p[p.length - 1]; if (s.dot) return `<circle cx="${X(e[0]).toFixed(1)}" cy="${Y(e[1]).toFixed(1)}" r="9" fill="${s.color}"/><text x="${X(e[0]).toFixed(1)}" y="${(Y(e[1]) + 4).toFixed(1)}" class="cvn" text-anchor="middle" fill="#fff">${esc(s.name)}</text>`; return `<polyline points="${p.map(q => X(q[0]).toFixed(1) + ',' + Y(q[1]).toFixed(1)).join(' ')}" fill="none" stroke="${s.color}" stroke-width="3" stroke-linejoin="round"/><text x="${(X(e[0]) + 5).toFixed(1)}" y="${(Y(e[1]) + 4 + (s.dy || 0)).toFixed(1)}" class="cvn" fill="${s.color}">${esc(s.name)}</text>`; }).join('');
+    return `<div class="viz"><div class="viz-t">📈 ${esc(v.title || '')}</div><svg viewBox="0 0 ${W} ${Hh}" class="bars"><path d="M${l} ${t}V${Hh - b}H${W - 8}" fill="none" stroke="#64748b" stroke-width="1.5"/><text x="${(v.yl || '').length > 4 ? l + 6 : l - 4}" y="${t + 2}" class="cvx" text-anchor="${(v.yl || '').length > 4 ? 'start' : 'end'}">${esc(v.yl || 'CHF')}</text><text x="${W - 8}" y="${Hh - 8}" class="cvx" text-anchor="end">${esc(v.xl || 'Menge')}</text>${lines}</svg></div>`;
   }
   function vizNetto(v) {
     const g = v.gross.v, m = v.minus.v, pct = clamp(m / g * 100, 0, 100);
@@ -4221,7 +4196,7 @@ window.GAME = {
       $('#gcnt').textContent = `(${gs.length})`;
       $('#chips').innerHTML = gs.length ? gs.map(g => `<button class="chip" data-g="${esc(g.gid)}" style="--c:${g.color}">${esc(g.name)}</button>`).join('') : '<div class="empty">Warten auf Gruppen …<span class="dots"><i></i><i></i><i></i></span></div>';
       $$('#chips .chip').forEach(b => b.onclick = () => groupMenu(b.dataset.g));
-      function est() { const per = 1.6 * S.nTasks + 1 + 0.8 * S.bossMin, k = Math.max(1, Math.floor(S.durationMin * 0.9 / per)); $('#est').textContent = `≈ ${Math.round(per)} Min. pro Etappe → in ${S.durationMin} Min. schafft eine Gruppe etwa ${Math.min(k, S.posts.length)} von ${S.posts.length} Etappen. ${k < S.posts.length ? 'Nicht alle werden fertig – dann entscheidet die Rangliste (Etappen, dann Punkte). Dank der Rotation ist trotzdem jede Etappe in der Klasse abgedeckt.' : ''}`; }
+      function est() { const per = (CFG.taskMinutes || 1.6) * S.nTasks + 1 + 0.8 * S.bossMin, k = Math.max(1, Math.floor(S.durationMin * 0.9 / per)); $('#est').textContent = `≈ ${Math.round(per)} Min. pro Etappe → in ${S.durationMin} Min. schafft eine Gruppe etwa ${Math.min(k, S.posts.length)} von ${S.posts.length} Etappen. ${k < S.posts.length ? 'Nicht alle werden fertig – dann entscheidet die Rangliste (Etappen, dann Punkte). Dank der Rotation ist trotzdem jede Etappe in der Klasse abgedeckt.' : ''}`; }
     }
     // Spiel
     const TRACK_D = 'M 200 150 L 1100 150 A 150 150 0 0 1 1100 450 L 270 450 A 150 150 0 0 0 270 750 L 1160 750';
