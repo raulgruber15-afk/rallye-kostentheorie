@@ -242,6 +242,7 @@ h2{font-size:1.25em}
 .word-card{border:3px solid #fcd34d;background:linear-gradient(160deg,#fffbeb,#fff)}.word-card.shake{animation:shake .12s 5}
 .kick{font-weight:900;letter-spacing:.2em;color:#b45309}
 .riddle{font-weight:800;font-size:1.05em;background:#fff;border-radius:12px;padding:10px 12px;text-align:left}
+.qhint{margin:8px 0}.qhint .qh-on{background:#fef9c3;border:2px solid #facc15;border-radius:10px;padding:7px 10px;margin:5px 0;font-weight:700;font-size:.93em;animation:popin .45s cubic-bezier(.2,1.6,.4,1) both}.qhint .qh-wait{color:var(--mut);font-size:.85em;text-align:center}.qhint .qh-wait b{color:#7c3aed}.opt.out{opacity:.35;text-decoration:line-through;pointer-events:none}
 .slots{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin:4px 0 6px}.slots span{width:34px;height:42px;border-bottom:4px solid #cbd5e1;display:grid;place-items:center;font-size:1.35em;font-weight:900;color:#15803d}.slots span.on{border-color:#16a34a;background:#dcfce7;border-radius:8px 8px 0 0}.slots span.new{animation:popin .5s cubic-bezier(.2,1.6,.4,1) both}.winfo b{color:#7c3aed}
 .wordi{text-align:center;font-size:1.6em;font-weight:900;letter-spacing:.18em;text-transform:uppercase}
 .newl{background:#fffbeb;border-radius:12px;padding:10px;margin:10px 0;font-weight:900;text-align:center}.newl b{display:inline-grid;place-items:center;width:38px;height:44px;margin:0 3px;border-radius:9px;background:linear-gradient(160deg,#fde68a,#f59e0b);color:#78350f;font-size:1.3em;animation:popin .5s cubic-bezier(.2,1.6,.4,1) both}
@@ -3793,7 +3794,7 @@ window.GAME = {
 (function () {
   'use strict';
   const G = window.GAME;
-  const CFG = Object.assign({ taskPoints: 10, retryCost: 3, minTaskPoints: 2, wordPoints: 10, hintSeconds: 30, hintCost: 2, bossPoints: 40, bossWrongPenalty: 2, bonusPerSeconds: 10, tasksPerStage: 4, bossMinutes: 5, gameMinutes: 35, fastSeconds: 480, showSolutions: false, topicPrefix: 'lernrallye' }, G.config || {});
+  const CFG = Object.assign({ taskPoints: 10, retryCost: 3, minTaskPoints: 2, wordPoints: 10, hintSeconds: 30, hintCost: 2, taskHintSeconds: 60, bossPoints: 40, bossWrongPenalty: 2, bonusPerSeconds: 10, tasksPerStage: 4, bossMinutes: 5, gameMinutes: 35, fastSeconds: 480, showSolutions: false, topicPrefix: 'lernrallye' }, G.config || {});
   const QS = new URLSearchParams(location.search);
   const TEST = QS.has('test');
   const BROKERS = QS.get('broker') ? QS.get('broker').split(',') : ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
@@ -3879,6 +3880,23 @@ window.GAME = {
     const items = raw.tasks.slice(0, n).map((q, i) => prep(shortOf(q, lv && lv.short), 'task', CFG.taskPoints, rs, { no: i + 1, of: n }));
     const boss = bossItems(post, seed, lv ? lv.parts : 99); items.push(...boss);
     return { post, items, word: String(raw.word).toUpperCase(), riddle: raw.riddle, nTasks: n, nParts: boss.length, level: lv ? lv.key : null, max: n * CFG.taskPoints + CFG.bossPoints };
+  }
+  function niceRange(a, wide, seed) {
+    const u = makeRng(seed).int(0, 1000) / 1000, int = Number.isInteger(a);
+    let lo = a * (wide ? 1 - 0.12 - 0.36 * u : 1 - 0.02 - 0.1 * u), hi = a * (wide ? 1 + 0.48 - 0.36 * u : 1 + 0.12 - 0.1 * u);
+    const mag = Math.pow(10, Math.floor(Math.log10(Math.max(Math.abs(a), 1e-9))) - (wide ? 1 : 2)), st = int ? Math.max(1, mag) : Math.max(0.01, mag);
+    lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
+    if (int && hi - lo < (wide ? 4 : 3)) { const w = wide ? 4 : 3; lo = a - (wide ? (u < 0.5 ? 1 : 3) : (u < 0.5 ? 1 : 2)); hi = lo + w; }
+    if (lo < 0) { hi -= lo; lo = 0; } if (lo > a) lo = a; if (hi < a) hi = a;
+    if (Math.abs((lo + hi) / 2 - a) < 1e-9) hi += st; // Lösung nie genau in der Mitte
+    const r2 = x => Math.round(x * 100) / 100; return [fmt(r2(lo)), fmt(r2(hi))];
+  }
+  function hintsFor(it) {
+    const L = []; if (it.hint) L.push({ t: it.hint });
+    if (it.type === 'mc') { const w = it.opts.map((o, i) => o.ok ? -1 : i).filter(i => i >= 0); if (w.length >= 2) { L.push({ t: 'Eine falsche Antwort ist durchgestrichen.', out: [w[0]] }); L.push({ t: 'Noch eine falsche Antwort ist durchgestrichen.', out: [w[0], w[1]] }); } }
+    if (it.type === 'booking') { L.push({ t: `Soll: ${it.lines.map(l => l[0]).join(' · ')}` }); L.push({ t: `Haben: ${it.lines.map(l => l[1]).join(' · ')}` }); }
+    if (it.type === 'num' && isFinite(it.answer) && it.answer > 0) { const a = niceRange(it.answer, true, it.q + '|1'), b = niceRange(it.answer, false, it.q + '|2'); L.push({ t: `Das Ergebnis liegt zwischen ${a[0]} und ${a[1]}${it.unit ? ' ' + it.unit : ''}.` }); L.push({ t: `Genauer: zwischen ${b[0]} und ${b[1]}${it.unit ? ' ' + it.unit : ''}.` }); }
+    return L;
   }
   function taskItem(post, seed, i, n, short) { const raw = post.build(makeRng(seed), H); return prep(shortOf(raw.tasks[i], short), 'task', CFG.taskPoints, makeRng(seed + '|ui'), { no: i + 1, of: n }); }
   // geschätzte Minuten pro Etappe (Gruppe diskutiert, tippt am Handy): Lesen + Antworten + Losungswort
@@ -4347,7 +4365,7 @@ window.GAME = {
     const cache = new Map();
     const save = () => { if (!DEMO) store.set(KEY, P); };
     const me = () => S && P && S.groups.find(g => g.gid === P.gid);
-    const BOSSPH = ['bq', 'bfb', 'word'];
+    const BOSSPH = ['q', 'fb', 'bq', 'bfb', 'word'];
     if (P && P.run && P.run.phase === 'locked') { P.run.phase = 'bossIntro'; P.run.lockUntil = null; } // Spielstand aus älterer Version
     const liveOf = r => r ? r.tPts.reduce((s, x) => s + (x || 0), 0) + (r.wordPts || 0) : 0;
     const total = () => Object.values(P.done).reduce((s, d) => s + d.pts, 0) + (P.run && P.run.phase !== 'result' ? liveOf(P.run) : 0);
@@ -4357,7 +4375,22 @@ window.GAME = {
     const curBoss = () => { const r = P.run; return memo(`b|${base(r)}|${r.bossAtt}|${r.kParts || 99}`, () => bossItems(POST[r.postId], `${base(r)}|b|${r.bossAtt}`, r.kParts || 99)); };
     const runLevel = () => S && S.len && LEVELS[S.len] ? LEVELS[S.len] : { n: (S && S.nTasks) || CFG.tasksPerStage, parts: 99, bonus: (S && S.bossMin) || CFG.bossMinutes, short: false };
     const meta = () => { const r = P.run; return memo(`m|${base(r)}|${r.n}`, () => { const m = stageMeta(POST[r.postId], base(r) + '|m'); m.tiles = scramble(m.word, base(r) + '|s'); m.ch = chunks(m.word.length, r.n); return m; }); };
-    const taskPts = r => Math.max(CFG.minTaskPoints, CFG.taskPoints - CFG.retryCost * (r.tAtt[r.idx] - 1));
+    const taskPts = r => Math.max(CFG.minTaskPoints, CFG.taskPoints - CFG.retryCost * (r.tAtt[r.idx] - 1) - CFG.hintCost * ((r.qH || {})['t' + r.idx] || 0));
+    // --- Hinweise bei Aufgaben: wer zu lange an derselben Aufgabe ist, bekommt alle CFG.taskHintSeconds Sekunden einen Hinweis (nie die Lösung)
+    const qKey = (r, it) => (it.stage === 'boss' ? 'b' : 't') + (it.stage === 'boss' ? r.bIdx : r.idx);
+    function qHintLevel(r, it) { const k = qKey(r, it), at = (r.qAt || {})[k]; if (!at) return 0; const lv = Math.min(hintsFor(it).length, Math.max(0, Math.floor(((r.pausedAt || Date.now()) - at) / (CFG.taskHintSeconds * 1000)))); return Math.max(lv, (r.qH || {})[k] || 0); }
+    function qHintHtml(r, it) {
+      const H = hintsFor(it), lv = qHintLevel(r, it); if (!H.length) return '';
+      const at = r.qAt[qKey(r, it)], left = lv >= H.length ? null : CFG.taskHintSeconds * 1000 * (lv + 1) - ((r.pausedAt || Date.now()) - at);
+      return H.slice(0, lv).map(x => `<div class="qh-on">💡 ${esc(x.t)}</div>`).join('') + (left != null ? `<div class="qh-wait">💡 ${lv ? 'Nächster Hinweis' : 'Hinweis'} in <b>${mmss(left)}</b> (−${CFG.hintCost} Punkte)</div>` : '');
+    }
+    function applyHints(r, it) {
+      const lv = qHintLevel(r, it), k = qKey(r, it); r.qH = r.qH || {};
+      if (lv > (r.qH[k] || 0)) { r.qH[k] = lv; save(); }
+      const H = hintsFor(it).slice(0, lv), out = new Set(); H.forEach(x => (x.out || []).forEach(i => out.add(i)));
+      $$('.opt').forEach(o => { const i = +o.dataset.i; if (out.has(i)) { o.classList.add('out'); o.disabled = true; if (sel === i) { sel = null; o.classList.remove('sel'); } } });
+      const box = $('#qhint'); if (box) { const html = qHintHtml(r, it); if (box.__h !== html) { box.innerHTML = html; box.__h = html; } }
+    }
     function addEv(k, p) { P.evI = (P.evI || 0) + 1; P.evs = (P.evs || []).concat({ i: P.evI, k, p }).slice(-8); }
     function stgOf(r) { if (!r) return ''; if (['intro', 'q', 'fb'].includes(r.phase)) return `🔤${r.tPts.filter(x => x != null).length}/${r.n}`; if (r.phase === 'word') return '🧩'; if (r.phase === 'result') return '✅'; return '🔐'; }
     function progOf(r) { if (!r) return 0; if (r.phase === 'result') return 1; const solved = r.tPts.filter(x => x != null).length, w = r.wordOk ? 1 : 0, b = r.bOk && r.nParts ? r.bOk.filter(Boolean).length / r.nParts : 0; return (solved + w + b) / (r.n + 2); }
@@ -4377,7 +4410,7 @@ window.GAME = {
         if (P && P.run && BOSSPH.includes(P.run.phase)) {
           const r = P.run;
           if (S.phase === 'paused' && !r.pausedAt) { r.pausedAt = Date.now(); save(); }
-          if (S.phase !== 'paused' && r.pausedAt) { const d = Date.now() - r.pausedAt; if (r.deadline) r.deadline += d; if (r.lockUntil) r.lockUntil += d; if (r.wordAt) r.wordAt += d; r.pausedAt = null; save(); }
+          if (S.phase !== 'paused' && r.pausedAt) { const d = Date.now() - r.pausedAt; if (r.deadline) r.deadline += d; if (r.lockUntil) r.lockUntil += d; if (r.wordAt) r.wordAt += d; if (r.qAt) Object.keys(r.qAt).forEach(k => { r.qAt[k] += d; }); r.pausedAt = null; save(); }
         }
         if (prev && prev.phase !== 'ended' && S.phase === 'ended') bigBoom();
         refresh();
@@ -4424,6 +4457,10 @@ window.GAME = {
       const hc = $('#hclock'); if (hc && S && S.endsAt) { const now = S.phase === 'paused' ? S.pausedAt : Date.now() + off; hc.textContent = '⏱ ' + mmss(S.endsAt - now); }
       const r = P && P.run; if (!r) return;
       const now = r.pausedAt || Date.now();
+      if ((r.phase === 'q' || r.phase === 'bq') && curQ && $('#qhint')) {
+        const before = (r.qH || {})[qKey(r, curQ)] || 0; applyHints(r, curQ);
+        if (((r.qH || {})[qKey(r, curQ)] || 0) !== before) { const qp = $('#qpts'); if (qp) qp.textContent = `${taskPts(r)} Pkt.${r.tAtt[r.idx] > 1 ? ` · Versuch ${r.tAtt[r.idx]}` : ''}`; }
+      }
       if (r.phase === 'word' && r.wordAt) {
         const h = hintsNow(r); if (h !== (r.hints || 0)) { r.hints = h; save(); const s = $('#wslots'); if (s) { s.innerHTML = slotsHtml(r); const last = s.querySelectorAll('span.on'); s.querySelectorAll('span').forEach((x, i) => { if (x.classList.contains('on') && i === hintOrder()[h - 1]) x.classList.add('new'); }); } }
         const wi = $('#winfo'); if (wi) wi.innerHTML = wordInfo(r);
@@ -4445,7 +4482,7 @@ window.GAME = {
         box.innerHTML = `<div class="pv"><div class="hero sm"><div class="hero-ic">${G.topics.map(t => `<span style="background:${t.color}">${t.icon}</span>`).join('')}</div><h1>${brand()}</h1><p>Spiel <b>${esc(id)}</b></p></div>
           <form class="card" id="fn"><h2>Eure Gruppe</h2><label class="lbl">Gruppenname</label><input id="gn" class="inp" maxlength="20" placeholder="z. B. Die Bilanzhaie" autocomplete="off">
           <p class="hint">🔒 Datenschutz: Nur einen Gruppennamen eingeben – keine Vor- oder Nachnamen.</p><button class="btn pri huge">Beitreten 🚀</button></form>
-          <div class="card rules"><h3>So funktioniert’s</h3><ul><li>Jede <b>Etappe hat einen Tresor</b> 🔐. Die Gruppen starten in verschiedenen Etappen.</li><li>Löst die Aufgaben: Nur eine <b>ganz richtige</b> Antwort bringt euch Buchstaben 🔤. Sonst kommt dieselbe Aufgabe mit neuen Zahlen.</li><li>Aus allen Buchstaben bildet ihr das <b>Losungswort</b> 🧩 – damit öffnet ihr den Tresor.</li><li>Im Tresor wartet die <b>Boss-Aufgabe</b>. Wer schnell ist, holt Bonuspunkte 🎁. Ist die Bonuszeit vorbei, bleibt der Tresor trotzdem offen. Jede falsche Abgabe kostet ${CFG.bossWrongPenalty} Punkte.</li><li>Tresor geknackt = Etappe geschafft → die nächste Etappe wird freigeschaltet. 🏆</li></ul></div></div>`;
+          <div class="card rules"><h3>So funktioniert’s</h3><ul><li>Jede <b>Etappe hat einen Tresor</b> 🔐. Die Gruppen starten in verschiedenen Etappen.</li><li>Löst die Aufgaben: Nur eine <b>ganz richtige</b> Antwort bringt euch Buchstaben 🔤. Sonst kommt dieselbe Aufgabe mit neuen Zahlen.</li><li>Steckt ihr fest? Nach ${Math.round(CFG.taskHintSeconds / 60 * 10) / 10 === 1 ? 'einer Minute' : CFG.taskHintSeconds + ' Sekunden'} an derselben Aufgabe kommt ein Hinweis 💡 (−${CFG.hintCost} Punkte).</li><li>Aus allen Buchstaben bildet ihr das <b>Losungswort</b> 🧩 – damit öffnet ihr den Tresor.</li><li>Im Tresor wartet die <b>Boss-Aufgabe</b>. Wer schnell ist, holt Bonuspunkte 🎁. Ist die Bonuszeit vorbei, bleibt der Tresor trotzdem offen. Jede falsche Abgabe kostet ${CFG.bossWrongPenalty} Punkte.</li><li>Tresor geknackt = Etappe geschafft → die nächste Etappe wird freigeschaltet. 🏆</li></ul></div></div>`;
         $('#fn').onsubmit = e => { e.preventDefault(); const n = cleanName($('#gn').value); if (n.length < 2) return toast('Bitte einen Gruppennamen eingeben.'); P = newP(uid(14), n); save(); net.pub(TOPIC(id) + '/u', { t: 'join', gid: P.gid, name: n }, false); refresh(); };
         return;
       }
@@ -4492,13 +4529,13 @@ window.GAME = {
     function submit() {
       const r = P.run; if (!r || (S && S.phase === 'paused')) return;
       if (r.phase === 'q') {
-        const it = curTask(), ans = collect(it), g = grade(it, ans), full = g.score >= it.points - 1e-9;
+        const it = curTask(); applyHints(r, it); const ans = collect(it), g = grade(it, ans), full = g.score >= it.points - 1e-9;
         stat(r, it, g.score); P.streak = full ? (P.streak || 0) + 1 : 0;
         r.last = { score: g.score, ans, full }; if (full) r.tPts[r.idx] = taskPts(r);
         r.phase = 'fb'; commit();
       } else if (r.phase === 'bq') {
         if (r.pausedAt) return;
-        const items = curBoss(), it = items[r.bIdx], ans = collect(it), g = grade(it, ans), full = g.score >= it.points - 1e-9;
+        const items = curBoss(), it = items[r.bIdx]; applyHints(r, it); const ans = collect(it), g = grade(it, ans), full = g.score >= it.points - 1e-9;
         stat(r, it, g.score); P.streak = full ? (P.streak || 0) + 1 : 0;
         r.last = { score: g.score, ans, full, part: r.bIdx };
         if (full) r.bOk[r.bIdx] = true; else r.bossFails++;
@@ -4535,7 +4572,7 @@ window.GAME = {
         toast('Das ist nicht das Losungswort – schaut euch die Buchstaben nochmals an.');
       }
     }
-    const bossPts = r => Math.max(CFG.bossPoints / 2, CFG.bossPoints - CFG.bossWrongPenalty * r.bossFails);
+    const bossPts = r => Math.max(CFG.bossPoints / 2, CFG.bossPoints - CFG.bossWrongPenalty * r.bossFails - CFG.hintCost * Object.keys(r.qH || {}).filter(k => k[0] === 'b').reduce((a, k) => a + r.qH[k], 0));
     function openVault() { const r = P.run, items = curBoss(); r.nParts = items.length; r.bOk = []; r.bIdx = 0; r.last = null; r.deadline = Date.now() + r.bossSec * 1000; r.pausedAt = S && S.phase === 'paused' ? Date.now() : null; sel = null; r.phase = 'bq'; commit(); }
     function afterBossFb() {
       const r = P.run;
@@ -4594,6 +4631,7 @@ window.GAME = {
       if (r.phase === 'bfb') return fbView(box, head, curBoss()[r.bIdx], r.last);
       if (r.phase === 'result') return resultView(box, head);
     }
+    let curQ = null;
     function chip(it) { return it.stage === 'task' ? `<span class="sc task">🧮 Aufgabe ${it.no}/${it.of}</span>` : `<span class="sc boss">🔐 Tresor · Teil ${it.no}/${it.of}</span>`; }
     function qView(box, head, it, prefill) {
       const r = P.run, boss = it.stage === 'boss';
@@ -4602,9 +4640,11 @@ window.GAME = {
       if (it.type === 'num') inp = `<div class="numrow"><input id="num" class="inp numi" inputmode="decimal" autocomplete="off" placeholder="${!it.unit || it.unit.startsWith('CHF') ? 'Betrag' : 'Zahl'}"><span class="unit">${esc(it.unit || '')}</span></div><p class="hint">Ohne Tausendertrennzeichen oder mit ' – beides geht.</p>`;
       if (it.type === 'booking') { const ops = `<option value="">– Konto wählen –</option>` + it.accList.map(a => `<option>${esc(a)}</option>`).join(''); inp = it.lines.map((_, i) => `<div class="bk">${it.lines.length > 1 ? `<div class="bk-n">Buchung ${i + 1}</div>` : ''}<div class="bk-g"><label>Soll<select id="s${i}">${ops}</select></label><span class="sl">/</span><label>Haben<select id="h${i}">${ops}</select></label></div><label class="bk-a">Betrag CHF<input id="a${i}" class="inp" inputmode="decimal" autocomplete="off"></label></div>`).join(''); }
       const cbox = boss ? `<details class="case-box" ${it.no === 1 && !prefill ? 'open' : ''}><summary>🔐 ${esc(it.bossTitle)} – Fall anzeigen</summary><p>${esc(it.bossText)}</p>${viz(it.bossViz)}</details>` : '';
-      const ptsInfo = boss ? '' : `<span class="qp">${taskPts(r)} Pkt.${r.tAtt[r.idx] > 1 ? ` · Versuch ${r.tAtt[r.idx]}` : ''}</span>`;
-      box.innerHTML = `<div class="pv">${head}${boss ? `<div id="btimer">${bossClock(r.deadline - (r.pausedAt || Date.now()), r.bossSec * 1000)}</div>` : ''}<div class="card q ${it.stage}"><div class="q-top">${chip(it)}${ptsInfo}</div>${cbox}<p class="qt">${esc(it.q)}</p>${viz(it.viz)}${inp}${prefill ? '<p class="hint">✏️ Eure letzte Eingabe – korrigiert, was falsch war.</p>' : ''}<button class="btn ${boss ? 'boss' : 'pri'} huge" id="bsub">Antwort abgeben ✓</button></div></div>`;
-      $$('.opt').forEach(o => o.onclick = () => { sel = +o.dataset.i; $$('.opt').forEach(x => x.classList.toggle('sel', x === o)); });
+      r.qAt = r.qAt || {}; r.qH = r.qH || {}; if (!r.qAt[qKey(r, it)]) { r.qAt[qKey(r, it)] = Date.now(); save(); }
+      const ptsInfo = boss ? '' : `<span class="qp" id="qpts">${taskPts(r)} Pkt.${r.tAtt[r.idx] > 1 ? ` · Versuch ${r.tAtt[r.idx]}` : ''}</span>`;
+      box.innerHTML = `<div class="pv">${head}${boss ? `<div id="btimer">${bossClock(r.deadline - (r.pausedAt || Date.now()), r.bossSec * 1000)}</div>` : ''}<div class="card q ${it.stage}"><div class="q-top">${chip(it)}${ptsInfo}</div>${cbox}<p class="qt">${esc(it.q)}</p>${viz(it.viz)}${inp}<div class="qhint" id="qhint"></div>${prefill ? '<p class="hint">✏️ Eure letzte Eingabe – korrigiert, was falsch war.</p>' : ''}<button class="btn ${boss ? 'boss' : 'pri'} huge" id="bsub">Antwort abgeben ✓</button></div></div>`;
+      $$('.opt').forEach(o => o.onclick = () => { if (o.disabled) return; sel = +o.dataset.i; $$('.opt').forEach(x => x.classList.toggle('sel', x === o)); });
+      curQ = it;
       if (prefill != null) {
         if (it.type === 'mc' && typeof prefill === 'number') { sel = prefill; const o = $(`.opt[data-i="${prefill}"]`); if (o) o.classList.add('sel'); }
         if (it.type === 'num') $('#num').value = prefill;
@@ -4612,6 +4652,8 @@ window.GAME = {
       } else sel = null;
       $('#bsub').onclick = submit;
       const f = $('#num'); if (f) f.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+      applyHints(r, it);
+      if (TEST) window.__qhintSkip = (k) => { r.qAt[qKey(r, it)] -= (k || 1) * CFG.taskHintSeconds * 1000; tickTimer(); };
       if (TEST) window.__solve = () => { if (it.type === 'mc') { sel = it.opts.findIndex(o => o.ok); } if (it.type === 'num') $('#num').value = it.answer; if (it.type === 'booking') it.lines.forEach((L, i) => { $(`#s${i}`).value = L[0]; $(`#h${i}`).value = L[1]; $(`#a${i}`).value = L[2]; }); };
     }
     function fbView(box, head, it, res) {
@@ -4667,7 +4709,7 @@ window.GAME = {
 
   // ------------------------------------------------------------------ router
   document.title = G.title + (G.tab ? ' – ' + G.tab : '');
-  window.__rallye = { buildPost, taskItem, bossItems, LEVELS, LEVEL_ORDER, stageMinutes, autoLevel, stageMeta, chunks, scramble, grade, parseNum, fmt, makeRng, CFG, MAXPTS };
+  window.__rallye = { buildPost, taskItem, bossItems, hintsFor, LEVELS, LEVEL_ORDER, stageMinutes, autoLevel, stageMeta, chunks, scramble, grade, parseNum, fmt, makeRng, CFG, MAXPTS };
   const hostId = QS.get('host'), gId = QS.get('g'), demo = QS.get('demo');
   const ok = s => /^[A-Z0-9]{5}$/.test(s || '');
   if (hostId && ok(hostId.toUpperCase())) host(hostId.toUpperCase());
